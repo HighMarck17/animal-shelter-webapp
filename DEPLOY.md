@@ -51,7 +51,8 @@ Open `.env` and set **all** the real values:
 
 Avoid `$` in the other secrets, or put the value in single quotes: Docker Compose
 expands it, so `DB_PASSWORD=pa$word` becomes `pa`. Do this before the first deploy:
-PostgreSQL keeps the password it was created with.
+PostgreSQL keeps the password it was created with. The `DJANGO_SUPERUSER_*`
+values are taken exactly as written, so do not add a comment on the same line.
 
 Also fill in your shelter's public data in `config/shelter_config.py`.
 

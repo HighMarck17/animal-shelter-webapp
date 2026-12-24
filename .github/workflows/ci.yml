@@ -307,11 +307,13 @@ jobs:
           curl -fsS http://example.com/.well-known/acme-challenge/ci | grep -x ok
 
           # setup_admin.sh keeps the password as written, also with an older .env in web
+          sed -i '/^DJANGO_SUPERUSER_PASSWORD=/d' .env
           echo >> .env  # .env.example has no final newline
           cat >> .env <<'EOF'
           DEFAULT_FROM_EMAIL=Canile <ci@example.com>
           DJANGO_SUPERUSER_PASSWORD=it's $HOME "x" \n
           EOF
+          check_prerequisites
           setup_admin
           tail -n 1 .env | cut -d= -f2- | docker compose exec -T web python manage.py shell -c "
           import sys
