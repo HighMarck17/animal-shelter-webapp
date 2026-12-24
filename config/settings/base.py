@@ -171,8 +171,9 @@ RATELIMIT_IP_META_KEY = 'apps.core.client_ip.get_client_ip'
 RECAPTCHA_PUBLIC_KEY = env_config('RECAPTCHA_PUBLIC_KEY', default='')
 RECAPTCHA_PRIVATE_KEY = env_config('RECAPTCHA_PRIVATE_KEY', default='')
 RECAPTCHA_REQUIRED_SCORE = 0.5
-# Seconds for each address of www.google.com (about 8): keep the total under Gunicorn's 30
-RECAPTCHA_VERIFY_REQUEST_TIMEOUT = 3
+# Seconds for each address of www.google.com (8 in IPv4): with the email to the
+# admins, an outage must take less than Gunicorn's 30
+RECAPTCHA_VERIFY_REQUEST_TIMEOUT = 2
 
 # Use reCAPTCHA TEST keys in development
 if env_config('DJANGO_ENVIRONMENT', default='development') == 'development':

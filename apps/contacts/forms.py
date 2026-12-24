@@ -2,6 +2,7 @@
 Contacts app forms - with security and spam protections
 """
 import logging
+from http.client import HTTPException
 
 from django import forms # pyright: ignore[reportMissingModuleSource]
 from django_recaptcha.fields import ReCaptchaField # pyright: ignore[reportMissingImports]
@@ -12,13 +13,13 @@ logger = logging.getLogger(__name__)
 
 
 class ContactReCaptchaField(ReCaptchaField):
-    """The library turns only HTTPError into a form error: any other network
-    failure while calling Google would answer HTTP 500."""
+    """The library turns only HTTPError into a form error: any other failure
+    while calling Google (network, broken reply) would answer HTTP 500."""
 
     def validate(self, value):
         try:
             super().validate(value)
-        except OSError as exc:
+        except (OSError, HTTPException, ValueError) as exc:
             logger.error(f"reCAPTCHA verification unavailable: {exc!r}")
             raise forms.ValidationError(self.error_messages['captcha_error'], code='captcha_error')
 

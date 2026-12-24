@@ -4,6 +4,7 @@ Coverage: honeypot, spam filter, disposable emails, rate limiting,
 CSRF, XSS/injection, IP tracking, end-to-end form submit.
 """
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 from unittest.mock import patch
 from urllib.error import URLError
 
@@ -11,6 +12,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django_recaptcha.client import RecaptchaResponse
 
 from apps.contacts.forms import ContactForm
 from apps.contacts.models import ContactMessage
@@ -394,10 +396,17 @@ class CaptchaUnavailableTest(TestCase):
         cache.clear()
 
     def test_network_errors_become_a_form_error(self):
-        for exc in (URLError('unreachable'), TimeoutError(), ConnectionResetError()):
+        for exc in (URLError('unreachable'), TimeoutError(), IncompleteRead(b''), ValueError('not JSON')):
             with self.subTest(exc=exc), patch('django_recaptcha.client.recaptcha_request', side_effect=exc):
                 response = self.client.post(reverse('contacts:contact'), data=_valid_post())
                 self.assertContains(response, 'Verifica CAPTCHA non disponibile')
+                cache.clear()
+        self.assertFalse(ContactMessage.objects.exists())
+
+    def test_refused_captcha_has_its_own_message(self):
+        with patch('django_recaptcha.fields.client.submit', return_value=RecaptchaResponse(False)):
+            response = self.client.post(reverse('contacts:contact'), data=_valid_post())
+        self.assertContains(response, 'CAPTCHA non valido, riprova')
         self.assertFalse(ContactMessage.objects.exists())
 
 

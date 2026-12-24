@@ -141,6 +141,12 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': False,
         },
+        # The captcha check cannot reach Google: nobody can use the contact form
+        'apps.contacts.forms': {
+            'handlers': ['console', 'file', 'mail_admins'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
         # Bots send wrong Host headers all day: keep them in the logs, not in the inbox
         'django.security.DisallowedHost': {
             'handlers': ['console', 'file'],
