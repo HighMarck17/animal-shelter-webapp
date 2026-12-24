@@ -12,7 +12,7 @@ def unique_slug(instance, fallback):
     base_slug = slugify(instance.name)[:max_length] or fallback
     slug = base_slug
     counter = 1
-    while type(instance).objects.filter(slug=slug).exists():
+    while type(instance).objects.filter(slug=slug).exclude(pk=instance.pk).exists():
         suffix = f"-{counter}"
         slug = base_slug[:max_length - len(suffix)] + suffix
         counter += 1
