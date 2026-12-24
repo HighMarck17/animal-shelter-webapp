@@ -2,7 +2,14 @@
 Filters for the Dogs app - Advanced filtering for Dog model
 """
 import django_filters # pyright: ignore[reportMissingModuleSource]
+from django import forms # pyright: ignore[reportMissingModuleSource]
 from .models import Dog
+
+
+class NumberFilter(django_filters.NumberFilter):
+    """The default decimal field keeps any exponent (-1e999999, 0e999999):
+    converting it can block the worker, and PostgreSQL refuses it."""
+    field_class = forms.FloatField
 
 
 class DogFilter(django_filters.FilterSet):
@@ -13,12 +20,12 @@ class DogFilter(django_filters.FilterSet):
     breed = django_filters.CharFilter(field_name='breed__name', lookup_expr='icontains', label='Razza')
     
     # Age range filters
-    age_min = django_filters.NumberFilter(field_name='age_years', lookup_expr='gte', label='Età minima')
-    age_max = django_filters.NumberFilter(field_name='age_years', lookup_expr='lte', label='Età massima')
+    age_min = NumberFilter(field_name='age_years', lookup_expr='gte', label='Età minima')
+    age_max = NumberFilter(field_name='age_years', lookup_expr='lte', label='Età massima')
     
     # Weight range filters
-    weight_min = django_filters.NumberFilter(field_name='weight', lookup_expr='gte', label='Peso minimo')
-    weight_max = django_filters.NumberFilter(field_name='weight', lookup_expr='lte', label='Peso massimo')
+    weight_min = NumberFilter(field_name='weight', lookup_expr='gte', label='Peso minimo')
+    weight_max = NumberFilter(field_name='weight', lookup_expr='lte', label='Peso massimo')
     
     # Arrival date range filters
     arrival_date_from = django_filters.DateFilter(field_name='arrival_date', lookup_expr='gte', label='Arrivato dal')
