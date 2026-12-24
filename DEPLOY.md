@@ -104,10 +104,13 @@ docker compose exec web python manage.py shell
 ./setup_admin.sh
 
 # Database backup
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup_$(date +%Y%m%d).sql
+docker compose exec -T db sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup_$(date +%Y%m%d).sql
 
-# Database restore
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < backup.sql
+# Database restore: replaces the current data, or changes nothing if it fails
+docker compose stop web
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" "$POSTGRES_DB"' < backup.sql
+docker compose up -d web
+docker compose exec nginx nginx -s reload
 
 # Manual SSL renewal
 docker compose --profile certbot run --rm certbot renew
