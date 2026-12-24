@@ -2,8 +2,7 @@
 Models for the FAQ app.
 """
 from django.db import models # pyright: ignore[reportMissingModuleSource]
-from django.utils.text import slugify # pyright: ignore[reportMissingModuleSource]
-from apps.core.models import TimeStampedModel, PublishableModel
+from apps.core.models import TimeStampedModel, PublishableModel, unique_slug
 
 
 class FAQCategory(TimeStampedModel):
@@ -32,7 +31,7 @@ class FAQCategory(TimeStampedModel):
     
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, 'category')
         super().save(*args, **kwargs)
     
     def __str__(self):

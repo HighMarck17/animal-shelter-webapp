@@ -52,6 +52,10 @@ class FAQAdminTests(TestCase):
         self.assertIsNotNone(cat)
         self.assertEqual(cat.slug, 'come-adottare')
 
+    def test_category_slug_never_empty_nor_duplicate(self):
+        slugs = [FAQCategory.objects.create(name=name).slug for name in ('Adozioni', 'Adozioni!', '???')]
+        self.assertEqual(slugs, ['adozioni', 'adozioni-1', 'category'])
+
     # ── CRUD FAQ ───────────────────────────────────────────────────────────────
 
     def test_admin_faq_create(self):

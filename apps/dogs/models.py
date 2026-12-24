@@ -3,9 +3,8 @@ Models for managing the shelter's dogs.
 """
 from django.db import models # pyright: ignore[reportMissingModuleSource]
 from django.core.validators import MinValueValidator, MaxValueValidator # pyright: ignore[reportMissingModuleSource]
-from django.utils.text import slugify # pyright: ignore[reportMissingModuleSource]
 from django.urls import reverse # pyright: ignore[reportMissingModuleSource]
-from apps.core.models import TimeStampedModel, PublishableModel
+from apps.core.models import TimeStampedModel, PublishableModel, unique_slug
 from .managers import DogManager
 from .validators import validate_dog_image
 
@@ -37,7 +36,7 @@ class Breed(TimeStampedModel):
     
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, 'breed')
         super().save(*args, **kwargs)
     
     def __str__(self):
@@ -215,14 +214,7 @@ class Dog(TimeStampedModel, PublishableModel):
     
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.name) or 'dog'
-            slug = base_slug
-            counter = 1
-            # Ensure unique slug
-            while Dog.objects.filter(slug=slug).exists():
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = unique_slug(self, 'dog')
         super().save(*args, **kwargs)
     
     def __str__(self):

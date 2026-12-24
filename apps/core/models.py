@@ -2,7 +2,21 @@
 Reusable abstract models.
 """
 from django.db import models # pyright: ignore[reportMissingModuleSource]
+from django.utils.text import slugify # pyright: ignore[reportMissingModuleSource]
 from django.utils.translation import gettext_lazy as _ # pyright: ignore[reportMissingModuleSource]
+
+
+def unique_slug(instance, fallback):
+    """Slug of the name, never empty (fallback) nor already taken (counter)."""
+    max_length = instance._meta.get_field('slug').max_length
+    base_slug = slugify(instance.name)[:max_length] or fallback
+    slug = base_slug
+    counter = 1
+    while type(instance).objects.filter(slug=slug).exists():
+        suffix = f"-{counter}"
+        slug = base_slug[:max_length - len(suffix)] + suffix
+        counter += 1
+    return slug
 
 
 class TimeStampedModel(models.Model):
