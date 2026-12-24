@@ -110,11 +110,11 @@ $EDITOR config/shelter_config.py   # then fill in your shelter's data
 | Django REST Framework | 3.18.3 | REST API |
 | PostgreSQL | 16.15-alpine | Database (prod) |
 | SQLite | — | Database (dev/test) |
-| Redis | 7.4.11-alpine | Cache and rate limiting (prod) |
+| Redis | 7.4.12-alpine | Cache and rate limiting (prod) |
 | Gunicorn | 26.2.0 | WSGI server |
-| nginx | 1.30.5-alpine | Reverse proxy, TLS, static files (prod) |
+| nginx | 1.30.6-alpine | Reverse proxy, TLS, static files (prod) |
 | WhiteNoise | 6.12.0 | Static files |
-| Pillow | 12.3.0 | Image processing / upload validation |
+| Pillow | 13.0.0 | Image processing / upload validation |
 | Cloudinary | 1.46.3 | Media storage (prod) |
 | django-ratelimit | 4.1.0 | Rate limiting |
 | django-recaptcha | 4.1.0 | reCAPTCHA v2 |
@@ -185,18 +185,10 @@ Access: http://localhost:8000 — Admin: http://localhost:8000/admin/
 
 ## Running with Docker
 
-**Prerequisites:** Docker, Docker Compose
-
-```bash
-cp .env.example .env
-# Edit .env (SECRET_KEY, DB, RECAPTCHA, EMAIL, CLOUDINARY)
-
-docker compose up -d
-
-docker compose exec web python manage.py createsuperuser
-```
-
-Access: http://localhost:8000
+`docker-compose.yml` is the production stack: only nginx is published (ports
+80 and 443), and it needs a domain and a TLS certificate. Start it with
+`deploy.sh` as described in [DEPLOY.md](DEPLOY.md). To try the app on your own
+machine use the [local installation](#local-installation).
 
 Useful commands:
 ```bash
@@ -282,7 +274,7 @@ CSRF_COOKIE_SECURE=True
 | Cache | LocMem | LocMem | Redis |
 | Email | SMTP/console | In-memory | Brevo SMTP |
 | Media | Filesystem | Filesystem | Cloudinary |
-| Debug | True | False | False |
+| Debug | True | True | False |
 | reCAPTCHA | Test keys | Test keys | Production |
 
 ---
@@ -382,11 +374,8 @@ git clone <repo-url> && cd animal-shelter-webapp
 cp .env.example .env
 # Configure .env for production
 
-# 2. Start the stack
-docker compose up -d
-
-# 3. Nginx reverse proxy → port 8000
-# SSL via Let's Encrypt (Certbot)
+# 2. Start the stack, get the TLS certificate, create the admin
+./deploy.sh first-deploy
 ```
 
 Minimal `.env` for production:
@@ -396,6 +385,9 @@ DEBUG=False
 IS_LOCAL=False
 SECRET_KEY=<64-char-key>
 ALLOWED_HOSTS=your-domain.com,www.your-domain.com
+DB_HOST=db
+REDIS_URL=redis://redis:6379/1
+REDIS_PASSWORD=<password>
 CSRF_TRUSTED_ORIGINS=https://your-domain.com
 SECURE_SSL_REDIRECT=True
 SESSION_COOKIE_SECURE=True

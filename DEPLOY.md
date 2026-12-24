@@ -34,7 +34,7 @@ Open `.env` and set **all** the real values:
 | Variable | Production value |
 |---|---|
 | `DJANGO_ENVIRONMENT` | `production` |
-| `SECRET_KEY` | random string (50+ chars) — `python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"` |
+| `SECRET_KEY` | random string (50+ chars) — `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
 | `DEBUG` | `False` |
 | `IS_LOCAL` | `False` |
 | `ALLOWED_HOSTS` | `yourdomain.com,www.yourdomain.com` |
