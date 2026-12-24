@@ -45,15 +45,11 @@ class ContactView(FormView):
         return initial
 
     def get_context_data(self, **kwargs):
-        """Add rate-limiting info to the context."""
+        """Add the messages sent today from this IP to the context."""
         context = super().get_context_data(**kwargs)
         
-        # Show how many messages sent today from this IP
         ip = get_client_ip(self.request)
-        cache_key = f'contact_count_{ip}'
-        sent_today = cache.get(cache_key, 0)
-        context['messages_sent_today'] = sent_today
-        context['messages_remaining'] = max(0, 3 - sent_today)
+        context['messages_sent_today'] = cache.get(f'contact_count_{ip}', 0)
         
         return context
     
@@ -111,11 +107,6 @@ class ContactView(FormView):
             f"✅ MESSAGE RECEIVED - Name: {message.name} | "
             f"Email: {message.email} | IP: {message.ip_address} | "
             f"Subject: {message.get_subject_display()}"
-        )
-        
-        messages.success(
-            self.request,
-            _('✅ Grazie per averci contattato! Ti risponderemo entro 24-48 ore.')
         )
         
         return super().form_valid(form)

@@ -101,6 +101,23 @@ class SpamWordTest(TestCase):
         form = self._form_with_message('VIAGRA in offerta speciale acquistalo ora.')
         self.assertIn('message', form.errors)
 
+    def test_ordinary_questions_not_blocked(self):
+        for message in ('Buongiorno, di che sesso e taglia sono i cuccioli?',
+                        'Sono in possesso di un grande giardino recintato.',
+                        'Hello, what sex and size is the puppy?'):
+            with self.subTest(message=message):
+                self.assertNotIn('message', self._form_with_message(message).errors)
+
+    def test_message_over_2000_chars_blocked(self):
+        self.assertNotIn('message', self._form_with_message('a' * 2000).errors)
+        form = self._form_with_message('a' * 2001)
+        self.assertIn('troppo lungo', str(form.errors['message']))
+
+    def test_line_breaks_count_as_one_character(self):
+        """Browsers apply maxlength counting a line break once, then send CRLF."""
+        form = self._form_with_message('a\r\n' * 1000)
+        self.assertNotIn('message', form.errors)
+
     def test_message_with_http_link_blocked(self):
         form = self._form_with_message('Visita http://esempio.com per avere info.')
         self.assertIn('message', form.errors)
@@ -203,6 +220,15 @@ class RateLimitTest(TestCase):
             self._post()
         response = self._post()
         self.assertContains(response, 'limite massimo')
+
+    @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
+    def test_page_does_not_promise_more_messages_than_allowed(self, _mock):
+        """Refused attempts count too: the page cannot say how many are left."""
+        for message in ('http://example.com', 'http://example.com', 'Vorrei adottare un cane, grazie.'):
+            self.client.post(reverse('contacts:contact'), data=_valid_post({'message': message}))
+        page = self.client.get(reverse('contacts:contact'))
+        self.assertNotContains(page, 'rimangono')
+        self.assertContains(page, "al massimo 3 invii all'ora")
 
     @override_settings(RATELIMIT_ENABLE=True)
     @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
@@ -362,6 +388,13 @@ class ContactFormEndToEndTest(TestCase):
     def test_valid_form_redirects_to_success(self, _mock):
         response = self.client.post(reverse('contacts:contact'), data=_valid_post())
         self.assertRedirects(response, reverse('contacts:success'))
+
+    @override_settings(RATELIMIT_ENABLE=False)
+    @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
+    def test_no_leftover_message_on_the_next_visit(self, _mock):
+        self.client.post(reverse('contacts:contact'), data=_valid_post(), follow=True)
+        page = self.client.get(reverse('contacts:contact'))
+        self.assertEqual(list(page.context['messages']), [])
 
     @override_settings(RATELIMIT_ENABLE=False)
     @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
@@ -576,6 +609,13 @@ class ContactApiTest(TestCase):
         self.assertEqual(self.client.get(self.URL).status_code, 405)
         self.assertEqual(self.client.get(f'{self.URL}{message_id}/').status_code, 404)
         self.assertEqual(self.client.get(f'{self.URL}unread/').status_code, 404)
+
+    def test_message_over_2000_chars_rejected(self):
+        response = self._post({'message': 'a' * 2001})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(list(response.json()), ['message'])
+        self.assertEqual(self._post({'message': 'a' * 2000}).status_code, 201)
+        self.assertEqual(self._post({'message': 'a\r\n' * 1000}).status_code, 201)
 
     def test_unpublished_dog_rejected(self):
         dog = DogFactory(is_published=False)

@@ -21,12 +21,8 @@
   <!-- Rate limit info -->
   {% if messages_sent_today > 0 %}
   <div class="alert alert-info mb-lg reveal">
-    {% blocktrans with sent=messages_sent_today %}Hai inviato <strong>{{ sent }}</strong> messaggi oggi.{% endblocktrans %}
-    {% if messages_remaining > 0 %}
-      {% blocktrans with remaining=messages_remaining %}Te ne rimangono ancora <strong>{{ remaining }}</strong>.{% endblocktrans %}
-    {% else %}
-      {% trans "Hai raggiunto il limite giornaliero." %}
-    {% endif %}
+    {% blocktrans with sent=messages_sent_today %}Messaggi inviati oggi: <strong>{{ sent }}</strong>.{% endblocktrans %}
+    {% trans "Puoi fare al massimo 3 invii all'ora, compresi quelli non accettati." %}
   </div>
   {% endif %}
 
