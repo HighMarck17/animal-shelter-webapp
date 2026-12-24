@@ -105,20 +105,20 @@ $EDITOR config/shelter_config.py   # then fill in your shelter's data
 
 | Component | Version | Usage |
 |-----------|---------|-------|
-| Python | 3.12.15 (slim-trixie) | Runtime |
-| Django | 5.2.18 (LTS) | Web framework |
+| Python | 3.12.16 (slim-trixie) | Runtime |
+| Django | 5.2.20 (LTS) | Web framework |
 | Django REST Framework | 3.18.3 | REST API |
-| PostgreSQL | 16.15-alpine | Database (prod) |
+| PostgreSQL | 16.16-alpine | Database (prod) |
 | SQLite | — | Database (dev/test) |
 | Redis | 7.4.12-alpine | Cache and rate limiting (prod) |
 | Gunicorn | 26.2.0 | WSGI server |
-| nginx | 1.30.6-alpine | Reverse proxy, TLS, static files (prod) |
+| nginx | 1.30.9-alpine | Reverse proxy, TLS, static files (prod) |
 | WhiteNoise | 6.12.0 | Static files |
 | Pillow | 13.0.0 | Image processing / upload validation |
-| Cloudinary | 1.46.3 | Media storage (prod) |
+| Cloudinary | 1.48.0 | Media storage (prod) |
 | django-ratelimit | 4.1.0 | Rate limiting |
 | django-recaptcha | 4.1.0 | reCAPTCHA v2 |
-| django-axes | 8.3.1 | Login brute-force protection |
+| django-axes | 9.0.0 | Login brute-force protection |
 | python-decouple | 3.8 | Environment variables |
 
 ---
