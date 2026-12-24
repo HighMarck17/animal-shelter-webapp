@@ -13,6 +13,8 @@ from django.urls import reverse
 from apps.contacts.forms import ContactForm
 from apps.contacts.models import ContactMessage
 
+from conftest import DogFactory
+
 
 # ─── Base valid POST data ─────────────────────────────────────────────────────
 
@@ -490,3 +492,51 @@ class ContactAdminTests(TestCase):
         self.msg.spam_score = 0.1
         html = ma.spam_score_display(self.msg)
         self.assertIn('#dc3545', html)  # red
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 10. REST API: same limits as the form
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class ContactApiTest(TestCase):
+
+    URL = '/api/v1/contacts/'
+
+    def setUp(self):
+        cache.clear()
+
+    def _post(self, body=None, **extra):
+        data = {
+            'name': 'Mario Rossi',
+            'email': 'mario@example.com',
+            'subject': 'info',
+            'message': 'Vorrei informazioni sugli orari di visita.',
+        }
+        data.update(body or {})
+        return self.client.post(self.URL, data, **extra)
+
+    def test_limit_is_3_per_hour_despite_spoofed_forwarded_for(self):
+        codes = [
+            self._post(HTTP_X_FORWARDED_FOR=f'198.51.100.{i}').status_code
+            for i in range(4)
+        ]
+        self.assertEqual(codes, [201, 201, 201, 429])
+
+    @override_settings(CLIENT_IP_META_KEY='HTTP_X_REAL_IP')
+    def test_limit_is_per_client_behind_proxy(self):
+        for _ in range(4):
+            response = self._post(REMOTE_ADDR='172.18.0.5', HTTP_X_REAL_IP='203.0.113.1')
+        self.assertEqual(response.status_code, 429)
+        response = self._post(REMOTE_ADDR='172.18.0.5', HTTP_X_REAL_IP='203.0.113.2')
+        self.assertEqual(response.status_code, 201)
+
+    def test_reading_is_not_counted_as_a_message(self):
+        for _ in range(4):
+            self.client.get(self.URL)
+        self.assertEqual(self._post().status_code, 201)
+
+    def test_unpublished_dog_rejected(self):
+        dog = DogFactory(is_published=False)
+        response = self._post({'dog': dog.pk})
+        self.assertEqual(response.status_code, 400)
+        self.assertNotContains(response, dog.name, status_code=400)
