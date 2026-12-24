@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from apps.core.storage import CloudinaryMediaStorage
+from apps.dogs.models import DogImage
 from conftest import DogFactory
 
 CLOUDINARY_SETTINGS = {
@@ -77,7 +78,7 @@ class CloudinaryMediaStorageTest(SimpleTestCase):
 
     def test_available_name_is_not_checked_remotely(self):
         with patch('apps.core.storage._http.request') as request:
-            self.assertEqual(self.storage.get_available_name('dogs/a.jpg', max_length=6), 'dogs/a')
+            self.assertEqual(self.storage.get_available_name('dogs/a.jpg', max_length=100), 'dogs/a.jpg')
         request.assert_not_called()
 
 
@@ -102,3 +103,20 @@ class CloudinaryDogImageTest(TestCase):
         with patch('apps.core.storage._http.request') as request:
             dog.full_clean()
         request.assert_not_called()
+
+    def test_long_file_names_fit_the_columns(self):
+        """The longest file name the admin accepts, plus the prefix and
+        Cloudinary's suffix: PostgreSQL refuses more than max_length."""
+        def upload(file, **options):
+            stem = file.name.rpartition('.')[0] or file.name
+            return {'public_id': f"{options['folder']}/{stem}_ab12cd"}
+
+        file_name = 'x' * 96 + '.jpg'
+        dog = DogFactory()
+        photo = DogImage(dog=dog)
+        with patch('cloudinary.uploader.upload', side_effect=upload):
+            for field in (dog.main_image, photo.image):
+                with self.subTest(field=field.field.name):
+                    field.save(file_name, ContentFile(b'img'))
+                    self.assertLessEqual(len(field.name), field.field.max_length)
+                    self.assertRegex(field.name, r'^media/dogs/(main|gallery)/\d{4}/\d\d/x{60,}_ab12cd$')
