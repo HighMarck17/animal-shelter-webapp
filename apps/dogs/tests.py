@@ -482,6 +482,25 @@ class DogAdminTests(TestCase):
         self.assertIsNotNone(breed)
         self.assertEqual(breed.slug, 'golden-retriever')
 
+    def test_admin_breed_slug_never_empty_nor_duplicate(self):
+        for name in ('Pit Bull', 'Pit-Bull', '柴犬', '秋田犬'):
+            self.client.post(reverse('admin:dogs_breed_add'),
+                             {'name': name, 'slug': '', 'description': '', '_save': 'Save'})
+        slugs = Breed.objects.exclude(pk=self.breed.pk).order_by('pk').values_list('slug', flat=True)
+        self.assertEqual(list(slugs), ['pit-bull', 'pit-bull-1', 'breed', 'breed-1'])
+
+    def test_slug_unchanged_when_saved_again_blank(self):
+        """The public address must not change because the row finds itself."""
+        for instance in (Breed.objects.create(name='Pit Bull'), DogFactory(name='Rex')):
+            with self.subTest(instance=instance):
+                slug, instance.slug = instance.slug, ''
+                instance.save()
+                self.assertEqual(instance.slug, slug)
+
+    def test_duplicate_slug_of_the_longest_name_fits_the_column(self):
+        slugs = [Breed.objects.create(name='x' * 99 + end).slug for end in ('y', 'Y')]
+        self.assertEqual(slugs, ['x' * 99 + 'y', 'x' * 98 + '-1'])
+
     # ── CRUD Dog ───────────────────────────────────────────────────────────────
 
     def test_admin_dog_create_no_image(self):
