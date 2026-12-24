@@ -305,6 +305,9 @@ jobs:
           docker() { case "$*" in "compose pull"*|"compose build"*) ;; *) command docker "$@" ;; esac; }
           ok() { tee /dev/stderr | grep 'Deploy completed successfully'; }
 
+          # The example passwords are refused by a first deploy
+          if (check_prerequisites first-deploy); then exit 1; fi
+
           configure_domain
           update | ok
 
