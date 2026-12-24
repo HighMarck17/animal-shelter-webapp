@@ -7,6 +7,21 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%(counter)s cane"
+msgid_plural "%(counter)s cani"
+msgstr[0] "%(counter)s dog"
+msgstr[1] "%(counter)s dogs"
+
+msgid "%(SHELTER_NAME)s - Adotta un Amico"
+msgstr "%(SHELTER_NAME)s - Adopt a Friend"
+
+msgid "%(SHELTER_NAME)s - Trova il tuo amico"
+msgstr "%(SHELTER_NAME)s - Find your friend"
+
+msgid "%(SHELTER_NAME)s - Trova il tuo nuovo amico a quattro zampe"
+msgstr "%(SHELTER_NAME)s - Find your new four-legged friend"
 
 msgid "Adatto a bambini"
 msgstr "Good with children"
@@ -26,6 +41,9 @@ msgstr "Happily adopted"
 msgid "Adozione Responsabile"
 msgstr "Responsible Adoption"
 
+msgid "aggiornato il"
+msgstr "updated on"
+
 msgid "Altri cani"
 msgstr "Other dogs"
 
@@ -43,6 +61,9 @@ msgstr "Wait 1 hour and try again"
 
 msgid "Bambini"
 msgstr "Children"
+
+msgid "Benvenuto al<br><em>nostro Canile</em>"
+msgstr "Welcome to<br><em>our Shelter</em>"
 
 msgid "Cambia tema"
 msgstr "Toggle theme"
@@ -77,14 +98,17 @@ msgstr "Compatibility:"
 msgid "Compila il form per richiedere informazioni o prenotare una visita"
 msgstr "Fill in the form to request information or book a visit"
 
+msgid "Conosci %(name)s"
+msgstr "Meet %(name)s"
+
 msgid "Contattaci"
 msgstr "Contact us"
 
-msgid "Contattaci Ora"
-msgstr "Contact Us Now"
-
 msgid "Contattaci direttamente, saremo felici di rispondere a tutte le tue domande"
 msgstr "Contact us directly, we'll be happy to answer all your questions"
+
+msgid "Contattaci Ora"
+msgstr "Contact Us Now"
 
 msgid "Contattaci per prenotare una visita al canile e incontrare i nostri cani. Ti aiuteremo a trovare il compagno perfetto per te e la tua famiglia."
 msgstr "Contact us to book a visit to the shelter and meet our dogs. We'll help you find the perfect companion for you and your family."
@@ -95,6 +119,9 @@ msgstr "Call us:"
 msgid "Contatti"
 msgstr "Contact"
 
+msgid "Contatti - %(SHELTER_NAME)s"
+msgstr "Contact - %(SHELTER_NAME)s"
+
 msgid "Convivenza con altri cani"
 msgstr "Gets along with other dogs"
 
@@ -103,6 +130,9 @@ msgstr "Gets along with cats"
 
 msgid "Cosa puoi fare:"
 msgstr "What you can do:"
+
+msgid "creato il"
+msgstr "created on"
 
 msgid "Cura e Amore"
 msgstr "Care and Love"
@@ -115,6 +145,9 @@ msgstr "Available for adoption"
 
 msgid "Domande Frequenti"
 msgstr "Frequently Asked Questions"
+
+msgid "Domande Frequenti - %(SHELTER_NAME)s"
+msgstr "Frequently Asked Questions - %(SHELTER_NAME)s"
 
 msgid "Email"
 msgstr "Email"
@@ -137,14 +170,17 @@ msgstr "Cats"
 msgid "Grazie per averci contattato. Ti risponderemo al più presto all'indirizzo email che ci hai fornito."
 msgstr "Thank you for contacting us. We'll reply as soon as possible to the email address you provided."
 
-msgid "Hai raggiunto il limite giornaliero."
-msgstr "You have reached the daily limit."
+msgid "Hai raggiunto il limite massimo di richieste consentite.<br>Questa è una misura di sicurezza per prevenire abusi."
+msgstr "You have reached the maximum number of requests allowed.<br>This is a security measure to prevent abuse."
 
 msgid "Home"
 msgstr "Home"
 
 msgid "I Nostri Cani"
 msgstr "Our Dogs"
+
+msgid "I Nostri Cani - %(SHELTER_NAME)s"
+msgstr "Our Dogs - %(SHELTER_NAME)s"
 
 msgid "Il nostro canile si prende cura di cani abbandonati e maltrattati, offrendo loro cure veterinarie, amore e la possibilità di trovare una nuova famiglia."
 msgstr "Our shelter cares for abandoned and mistreated dogs, offering them veterinary care, love and the chance to find a new family."
@@ -161,17 +197,29 @@ msgstr "Send Message"
 msgid "Invia una email:"
 msgstr "Send an email:"
 
+msgid "Inviando questo modulo accetti la nostra <a href=\"#\" style=\"color: var(--color-primary);\">Privacy Policy</a>. I tuoi dati saranno utilizzati solo per rispondere alla tua richiesta."
+msgstr "By submitting this form you accept our <a href=\"#\" style=\"color: var(--color-primary);\">Privacy Policy</a>. Your data will only be used to answer your request."
+
 msgid "Le domande frequenti verranno aggiunte presto."
 msgstr "Frequently asked questions will be added soon."
 
 msgid "Le risposte alle domande più comuni sull'adozione"
 msgstr "Answers to the most common questions about adoption"
 
+msgid "Limite Raggiunto - %(SHELTER_NAME)s"
+msgstr "Limit Reached - %(SHELTER_NAME)s"
+
 msgid "Limite Richieste Raggiunto"
 msgstr "Request Limit Reached"
 
 msgid "Link Utili"
 msgstr "Useful Links"
+
+msgid "Messaggi inviati oggi: <strong>%(sent)s</strong>."
+msgstr "Messages sent today: <strong>%(sent)s</strong>."
+
+msgid "Messaggio Inviato - %(SHELTER_NAME)s"
+msgstr "Message Sent - %(SHELTER_NAME)s"
 
 msgid "Messaggio Inviato!"
 msgstr "Message Sent!"
@@ -218,6 +266,9 @@ msgstr "Every dog receives veterinary care, proper nutrition and plenty of affec
 msgid "Orari di Apertura"
 msgstr "Opening Hours"
 
+msgid "Pagina %(num)s di %(total)s"
+msgstr "Page %(num)s of %(total)s"
+
 msgid "Percorso di navigazione"
 msgstr "Breadcrumb"
 
@@ -241,6 +292,12 @@ msgstr "Anti-Spam Protection:"
 
 msgid "Prova a modificare i filtri di ricerca"
 msgstr "Try adjusting the search filters"
+
+msgid "pubblicato"
+msgstr "published"
+
+msgid "Puoi fare al massimo 3 invii all'ora, compresi quelli non accettati."
+msgstr "You can submit the form at most 3 times per hour, including refused attempts."
 
 msgid "Questo form è protetto da Google reCAPTCHA e rate limit. I tuoi dati sono protetti e verranno utilizzati solo per rispondere alla tua richiesta."
 msgstr "This form is protected by Google reCAPTCHA and rate limiting. Your data is protected and will only be used to reply to your request."
@@ -308,14 +365,23 @@ msgstr "All"
 msgid "Ultima"
 msgstr "Last"
 
+msgid "Vedi i Cani"
+msgstr "See the Dogs"
+
 msgid "Vedi Tutte le FAQ"
 msgstr "See All FAQ"
 
 msgid "Vedi Tutti i Cani"
 msgstr "See All Dogs"
 
-msgid "Vedi i Cani"
-msgstr "See the Dogs"
-
 msgid "Visite su appuntamento"
 msgstr "Visits by appointment"
+
+msgid "Voglio adottare %(name)s"
+msgstr "I want to adopt %(name)s"
+
+msgid "⚠️ Hai raggiunto il limite massimo di messaggi. Per favore riprova tra qualche ora o contattaci telefonicamente al %(phone)s."
+msgstr "⚠️ You have reached the maximum number of messages. Please try again in a few hours or call us at %(phone)s."
+
+msgid "❌ Errore nell'invio del messaggio. Controlla i campi evidenziati."
+msgstr "❌ The message could not be sent. Please check the highlighted fields."

@@ -186,3 +186,31 @@ class ApiThrottleTest(TestCase):
             for i in range(3)
         ]
         self.assertEqual(codes, [200, 200, 429])
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 6. English example catalog
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@override_settings(LANGUAGE_CODE='en')
+class EnglishDeployTest(TestCase):
+
+    def setUp(self):
+        from conftest import DogFactory
+        cache.clear()
+        self.addCleanup(cache.clear)  # navbar and footer are cached in English
+        self.dog = [DogFactory(name='Fido') for _ in range(13)][0]
+
+    def test_pages_are_in_english(self):
+        for url, texts in [
+            (reverse('homepage:home'), ['Adopt a Friend', 'Welcome to']),
+            (reverse('dogs:list'), ['Our Dogs - ', '13 dogs', 'Page 1 of 2']),
+            (self.dog.get_absolute_url(), ['I want to adopt Fido', 'Meet Fido']),
+            (reverse('contacts:contact'), ['Contact - ', 'you accept our']),
+            (reverse('contacts:success'), ['Message Sent - ']),
+            (reverse('faq:list'), ['Frequently Asked Questions - ']),
+        ]:
+            page = self.client.get(url)
+            for text in ['<html lang="en">', *texts]:
+                with self.subTest(url=url, text=text):
+                    self.assertContains(page, text)
