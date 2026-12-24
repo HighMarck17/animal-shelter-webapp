@@ -3,9 +3,13 @@ Security tests for the core app.
 Coverage: security headers, Django Axes (brute force), rate_limit_view,
 ResponseTimeMiddleware.
 """
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from rest_framework.throttling import SimpleRateThrottle
 
 from apps.core.views import rate_limit_view
 
@@ -149,3 +153,21 @@ class ResponseTimeMiddlewareTest(TestCase):
             any(c.isdigit() for c in value),
             msg=f'X-Response-Time not numeric: {value!r}'
         )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 5. API throttling
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class ApiThrottleTest(TestCase):
+
+    def setUp(self):
+        cache.clear()
+
+    @patch.dict(SimpleRateThrottle.THROTTLE_RATES, {'anon': '2/hour'})
+    def test_throttle_ignores_spoofed_forwarded_for(self):
+        codes = [
+            self.client.get('/api/v1/faqs/', HTTP_X_FORWARDED_FOR=f'198.51.100.{i}').status_code
+            for i in range(3)
+        ]
+        self.assertEqual(codes, [200, 200, 429])

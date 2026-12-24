@@ -4,6 +4,8 @@ API Views for Contact app
 from rest_framework import viewsets, status # pyright: ignore[reportMissingImports]
 from rest_framework.response import Response # pyright: ignore[reportMissingImports]
 from rest_framework.decorators import action # pyright: ignore[reportMissingImports]
+from apps.core.throttling import ContactRateThrottle
+
 from .models import ContactMessage
 from .serializers import ContactMessageSerializer
 
@@ -19,7 +21,13 @@ class ContactMessageViewSet(viewsets.ModelViewSet):
     queryset = ContactMessage.objects.all().select_related('dog').order_by('-created_at')
     serializer_class = ContactMessageSerializer
     http_method_names = ['get', 'post', 'head', 'options']  # GET and POST only
-    
+
+    def get_throttles(self):
+        throttles = super().get_throttles()
+        if self.action == 'create':
+            throttles.append(ContactRateThrottle())
+        return throttles
+
     def get_queryset(self):
         """Restrict the view to staff only."""
         if self.request.user.is_staff:

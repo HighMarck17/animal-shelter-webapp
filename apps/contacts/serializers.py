@@ -21,7 +21,7 @@ class ContactMessageSerializer(serializers.ModelSerializer):
     
     def validate_dog(self, value):
         """Validate that the dog is available."""
-        if value and value.status != 'available':
+        if value and not value.is_available:
             raise serializers.ValidationError(
                 "Il cane selezionato non è disponibile per l'adozione."
             )
