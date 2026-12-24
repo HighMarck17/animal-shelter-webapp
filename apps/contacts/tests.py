@@ -8,6 +8,7 @@ from http.client import IncompleteRead
 from unittest.mock import patch
 from urllib.error import URLError
 
+from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
@@ -220,6 +221,21 @@ class RateLimitTest(TestCase):
             self._post()
         response = self._post()
         self.assertContains(response, 'limite massimo')
+
+    @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
+    def test_over_the_limit_the_form_is_not_checked(self, mock):
+        """The captcha check is a call to Google: the limit must stop it too."""
+        for _ in range(3):
+            self._post()
+        mock.reset_mock()
+        response = self._post()
+        self.assertContains(response, 'limite massimo')
+        self.assertContains(response, _valid_post()['message'])  # what was written is kept
+        mock.assert_not_called()
+
+    def test_limit_is_explained_before_the_first_attempt(self):
+        page = self.client.get(reverse('contacts:contact'))
+        self.assertContains(page, "al massimo 3 invii all'ora", count=1)
 
     @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
     def test_page_does_not_promise_more_messages_than_allowed(self, _mock):
@@ -622,3 +638,58 @@ class ContactApiTest(TestCase):
         response = self._post({'dog': dog.pk})
         self.assertEqual(response.status_code, 400)
         self.assertNotContains(response, dog.name, status_code=400)
+
+    def test_unpublished_dog_not_listed_in_the_browsable_page(self):
+        hidden, shown = DogFactory(name='Nascosto', is_published=False), DogFactory(name='Visibile')
+        page = self.client.get(self.URL, HTTP_ACCEPT='text/html')
+        self.assertContains(page, shown.name, status_code=405)
+        self.assertNotContains(page, hidden.name, status_code=405)
+
+    def test_dog_that_is_not_a_number_rejected(self):
+        body = '{"name": "Mario", "email": "m@example.com", "subject": "info", ' \
+               '"message": "Vorrei informazioni sugli orari.", "dog": %s}'
+        for value in ('1e400', '"x"', 'true', '[1]', '99999999999999999999999'):
+            with self.subTest(value=value):
+                cache.clear()
+                response = self.client.post(self.URL, body % value, 'application/json')
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.json()), ['dog'])
+
+    def test_only_adoptable_dogs_accepted(self):
+        for status in ('adopted', 'reserved', 'medical'):
+            with self.subTest(status=status):
+                cache.clear()
+                self.assertEqual(self._post({'dog': DogFactory(status=status).pk}).status_code, 400)
+
+    def test_line_break_in_the_name_does_not_stop_the_email(self):
+        self.assertEqual(self._post({'name': 'Mario\nBcc: x@example.com'}).status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].recipients(), [settings.STAFF_EMAIL])
+
+    def test_dog_is_optional(self):
+        self.assertEqual(self.client.post(self.URL, {
+            'name': 'Mario', 'email': 'm@example.com', 'subject': 'info', 'dog': None,
+            'message': 'Vorrei informazioni sugli orari.'}, 'application/json').status_code, 201)
+        dog = DogFactory()
+        self.assertEqual(self._post({'dog': dog.pk}).json()['data']['dog'], dog.pk)
+
+    def test_same_content_checks_as_the_form(self):
+        for field, value in (
+            ('message', 'Troppo corto'),
+            ('message', 'Guarda questo sito: http://example.com/offerta'),
+            ('message', 'Compra subito il viagra al miglior prezzo'),
+            ('email', 'mario@mailinator.com'),
+        ):
+            with self.subTest(value=value):
+                cache.clear()
+                response = self._post({field: value})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.json()), [field])
+
+    @override_settings(STAFF_EMAIL='staff@example.com')
+    def test_staff_are_notified_like_for_the_form(self):
+        self._post(REMOTE_ADDR='203.0.113.7', HTTP_USER_AGENT='TestAgent/1.0')
+        message = ContactMessage.objects.get()
+        self.assertEqual((message.ip_address, message.user_agent), ('203.0.113.7', 'TestAgent/1.0'))
+        self.assertEqual([m.to for m in mail.outbox], [['staff@example.com']])
+        self.assertIn(f'/contacts/contactmessage/{message.pk}/change/', mail.outbox[0].body)

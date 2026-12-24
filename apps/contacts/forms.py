@@ -8,6 +8,7 @@ from django import forms # pyright: ignore[reportMissingModuleSource]
 from django_recaptcha.fields import ReCaptchaField # pyright: ignore[reportMissingImports]
 from django_recaptcha.widgets import ReCaptchaV2Checkbox # pyright: ignore[reportMissingImports]
 from .models import ContactMessage
+from .validators import check_email, check_message
 
 logger = logging.getLogger(__name__)
 
@@ -119,46 +120,7 @@ class ContactForm(forms.ModelForm):
         return website
     
     def clean_message(self):
-        """Validate the message content."""
-        message = self.cleaned_data.get('message')
+        return check_message(self.cleaned_data.get('message'))
 
-        # Prevent short messages
-        if len(message) < 20: # TODO: move this value to settings / the env file?
-            raise forms.ValidationError('Il messaggio è troppo corto (minimo 20 caratteri)')
-
-        # Browsers count a line break as one character but send it as CRLF
-        if len(message.replace('\r\n', '\n')) > 2000:
-            raise forms.ValidationError('Il messaggio è troppo lungo (massimo 2000 caratteri)')
-
-        # Prevent links (spam indicator)
-        link_count = message.lower().count('http')
-        if link_count >= 1:
-            raise forms.ValidationError('Link nel messaggio')
-        
-        # Common spam words (only a few; TODO: maintain a fuller list in a dedicated file)
-        spam_words = ['viagra', 'casino', 'lottery', 'prize',
-                      'crypto', 'bitcoin', 'free money', 'merda', 
-                      'cazzo', 'porco dio',
-                      'dio cane', 'click here', 'subscribe', 'buy now']
-        message_lower = message.lower()
-        for word in spam_words:
-            if word in message_lower:
-                raise forms.ValidationError('Contenuto non consentito rilevato')
-        
-        return message
-    
     def clean_email(self):
-        """Validate the email."""
-        email = self.cleaned_data.get('email')
-
-        # Block disposable/spam email domains (only a few; TODO: maintain a fuller list in a dedicated file)
-        spam_domains = [
-            'tempmail.com', 'guerrillamail.com', '10minutemail.com',
-            'throwaway.email', 'mailinator.com', 'trashmail.com'
-        ]
-        
-        email_domain = email.split('@')[-1].lower()
-        if email_domain in spam_domains:
-            raise forms.ValidationError('Dominio email non consentito')
-        
-        return email
+        return check_email(self.cleaned_data.get('email'))

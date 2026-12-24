@@ -85,7 +85,7 @@ $EDITOR config/shelter_config.py   # then fill in your shelter's data
 - Automatic caching on lists and details
 
 ### Protected contact form
-- Rate limit: 3 messages/hour per IP
+- Rate limit: 3 submissions/hour per IP, including refused ones
 - reCAPTCHA v2
 - Honeypot field
 - Spam-word filter and disposable email-domain blocking
