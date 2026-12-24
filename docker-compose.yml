@@ -117,6 +117,7 @@ services:
     env_file:
       - .env
     environment:
+      DJANGO_ENVIRONMENT: test
       DJANGO_SETTINGS_MODULE: config.settings.test_pg
       DB_HOST: db
     depends_on:
