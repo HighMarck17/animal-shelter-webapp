@@ -20,9 +20,12 @@
 
     <!-- Left column — Images -->
     <div class="reveal">
+      {% with photos=dog.images.all %}
       <div class="dog-detail__main-image">
         {% if dog.main_image %}
         <img src="{{ dog.main_image.url }}" alt="{{ dog.name }}" id="mainDogImage">
+        {% elif photos %}
+        <img src="{{ photos.0.image.url }}" alt="{{ photos.0.caption|default:dog.name }}" id="mainDogImage">
         {% else %}
         <div class="dog-detail__main-placeholder">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -36,10 +39,17 @@
         {% endif %}
       </div>
 
-      {% if dog.images.all %}
+      {% if photos %}
       <div class="dog-gallery">
-        {% for image in dog.images.all %}
-        <div class="dog-gallery__thumb"
+        {% if dog.main_image %}
+        <div class="dog-gallery__thumb active"
+             data-src="{{ dog.main_image.url }}"
+             data-alt="{{ dog.name }}">
+          <img src="{{ dog.main_image.url }}" alt="{{ dog.name }}">
+        </div>
+        {% endif %}
+        {% for image in photos %}
+        <div class="dog-gallery__thumb{% if forloop.first and not dog.main_image %} active{% endif %}"
              data-src="{{ image.image.url }}"
              data-alt="{{ image.caption|default:dog.name }}"
              title="{{ image.caption }}">
@@ -48,6 +58,7 @@
         {% endfor %}
       </div>
       {% endif %}
+      {% endwith %}
     </div>
 
     <!-- Right column — Info -->

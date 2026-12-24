@@ -17,7 +17,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image as PILImage
 
-from apps.dogs.models import Breed, Dog
+from apps.dogs.models import Breed, Dog, DogImage
 from apps.dogs.serializers import DogDetailSerializer
 from apps.dogs.validators import validate_dog_image
 
@@ -274,6 +274,17 @@ class DogListViewTest(TestCase):
                                    {'search': "'; DROP TABLE dogs_dog; --"})
         self.assertEqual(response.status_code, 200)
 
+    def test_page_links_keep_the_whole_search(self):
+        for _ in range(13):
+            DogFactory(name='Pippo & Pluto')
+        response = self.client.get(reverse('dogs:list'), {'search': 'Pippo & Pluto'})
+        self.assertContains(response, '?page=2&search=Pippo%20%26%20Pluto"')
+
+    def test_adopted_dogs_not_called_available(self):
+        response = self.client.get(reverse('dogs:list'))
+        self.assertContains(response, '2 cani')
+        self.assertNotContains(response, 'cani disponibili')
+
     def test_list_nul_characters_ignored(self):
         """PostgreSQL refuses NUL characters: they must not reach the query."""
         dog = self.adopted
@@ -305,6 +316,23 @@ class DogDetailViewTest(TestCase):
             reverse('dogs:detail', kwargs={'slug': self.unpublished.slug})
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_gallery_includes_the_cover(self):
+        """After opening another photo the visitor can go back to the cover."""
+        self.published.main_image = 'cover.jpg'
+        self.published.save()
+        DogImage.objects.create(dog=self.published, image='other.jpg')
+        page = self.client.get(self.published.get_absolute_url())
+        self.assertContains(page, 'src="/media/cover.jpg" alt="%s" id="mainDogImage"' % self.published.name)
+        self.assertContains(page, 'data-src="/media/cover.jpg"')
+        self.assertContains(page, 'data-src="/media/other.jpg"')
+        self.assertContains(page, 'dog-gallery__thumb active', count=1)
+
+    def test_gallery_without_a_cover_shows_the_first_photo(self):
+        DogImage.objects.create(dog=self.published, image='only.jpg')
+        page = self.client.get(self.published.get_absolute_url())
+        self.assertContains(page, 'src="/media/only.jpg" alt="%s" id="mainDogImage"' % self.published.name)
+        self.assertContains(page, 'dog-gallery__thumb active', count=1)
 
     def test_detail_wrong_slug_returns_404(self):
         response = self.client.get(
