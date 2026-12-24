@@ -1,6 +1,6 @@
-{% load cache i18n static %}
+{% load cache i18n static %}{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="it">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
