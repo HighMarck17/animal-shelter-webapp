@@ -120,3 +120,15 @@ class FAQAdminTests(TestCase):
             {'post': 'yes'}
         )
         self.assertFalse(FAQ.objects.filter(pk=pk).exists())
+
+
+class FAQCategoryFilterTest(TestCase):
+
+    def test_nul_characters_ignored(self):
+        """PostgreSQL refuses NUL characters: they must not reach the query."""
+        cat = FAQCategory.objects.create(name='Adozione')
+        FAQ.objects.create(category=cat, question='Come si adotta?', answer='Con una visita.')
+        for url in (reverse('faq:list'), reverse('faq-list')):
+            with self.subTest(url=url):
+                response = self.client.get(url, {'category': 'adozione\x00'})
+                self.assertContains(response, 'Come si adotta?')

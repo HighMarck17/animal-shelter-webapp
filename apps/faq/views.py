@@ -22,8 +22,8 @@ class FAQListView(ListView):
         # Categories for the filter
         context['categories'] = FAQCategory.objects.all().order_by('order')
 
-        # Filter by category if specified
-        category_slug = self.request.GET.get('category')
+        # Filter by category if specified (PostgreSQL refuses NUL characters)
+        category_slug = self.request.GET.get('category', '').replace('\x00', '')
         if category_slug:
             context['selected_category'] = FAQCategory.objects.filter(
                 slug=category_slug

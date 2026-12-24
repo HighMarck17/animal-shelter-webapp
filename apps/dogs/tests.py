@@ -265,6 +265,15 @@ class DogListViewTest(TestCase):
                                    {'search': "'; DROP TABLE dogs_dog; --"})
         self.assertEqual(response.status_code, 200)
 
+    def test_list_nul_characters_ignored(self):
+        """PostgreSQL refuses NUL characters: they must not reach the query."""
+        dog = self.adopted
+        for param, value in [('search', dog.name), ('status', dog.status),
+                             ('size', dog.size), ('gender', dog.gender)]:
+            with self.subTest(param=param):
+                response = self.client.get(reverse('dogs:list'), {param: value + '\x00'})
+                self.assertIn(dog, response.context['dogs'])
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 7. DogDetailView
