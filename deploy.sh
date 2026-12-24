@@ -123,6 +123,9 @@ setup_ssl() {
     if [[ -f "$cert" ]]; then
         success "Certificate already present — starting nginx with SSL"
         docker compose up -d nginx
+        # Already running, maybe with the temporary HTTP config of an interrupted run
+        sleep 3
+        docker compose exec -T nginx nginx -s reload || warn "nginx not reloaded. Check: docker compose logs nginx"
         return 0
     fi
 
