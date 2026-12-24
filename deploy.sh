@@ -13,6 +13,12 @@ error()   { echo -e "${RED}✗ $1${NC}" >&2; exit 1; }
 confirm() { read -rp "$(echo -e "${YELLOW}${1:-Continue?} [y/N] ${NC}")" ans; [[ "${ans,,}" == "y" ]]; }
 
 # ==============================================================
+# Value of a variable in an env file: the last line wins, without outer quotes
+env_value() {
+    sed -n "s/[[:space:]]*\$//; s/^$1=[[:space:]]*//p" "$2" 2>/dev/null | tail -n 1 | sed -E "s/^(['\"])(.*)\1\$/\2/"
+}
+
+# ==============================================================
 check_prerequisites() {
     step "Checking prerequisites"
 
@@ -35,13 +41,15 @@ check_prerequisites() {
     [[ ${#missing[@]} -gt 0 ]] && error "Missing or empty variables in .env: ${missing[*]}"
 
     # Values still equal to .env.example are public (and certbot refuses example.com)
-    local example=()
-    for var in SECRET_KEY DB_PASSWORD REDIS_PASSWORD DJANGO_SUPERUSER_PASSWORD ADMIN_EMAIL STAFF_EMAIL; do
-        if grep -qxFf <(grep -E "^${var}=" "${SCRIPT_DIR}/.env.example") "${SCRIPT_DIR}/.env"; then example+=("$var"); fi
+    local value example=()
+    for var in SECRET_KEY DB_PASSWORD REDIS_PASSWORD DJANGO_SUPERUSER_PASSWORD ADMIN_EMAIL STAFF_EMAIL DEFAULT_FROM_EMAIL; do
+        value=$(env_value "$var" "${SCRIPT_DIR}/.env")
+        if [[ -n "$value" && "$value" == "$(env_value "$var" "${SCRIPT_DIR}/.env.example")" ]]; then example+=("$var"); fi
     done
     if [[ ${#example[@]} -gt 0 ]]; then
-        [[ "${1:-}" == "first-deploy" ]] && error "Set your own values in .env, these are still the public examples: ${example[*]}"
         warn "Still the public example values in .env: ${example[*]}"
+        warn "On a server already installed do not just edit them: see 'Changing the example values' in DEPLOY.md"
+        [[ "${1:-}" == "first-deploy" ]] && error "Set your own values in .env, then run the script again."
     fi
     success "Critical .env variables configured"
 }

@@ -58,11 +58,12 @@ expands it, so `DB_PASSWORD=pa$word` becomes `pa`. Do this before the first depl
 PostgreSQL keeps the password it was created with. The `DJANGO_SUPERUSER_*`
 values are taken exactly as written, so do not add a comment on the same line.
 
-`first-deploy` stops if the passwords or the two addresses above are still the
-examples of `.env.example`.
+`first-deploy` stops if the passwords or the three addresses (`DEFAULT_FROM_EMAIL`,
+`STAFF_EMAIL`, `ADMIN_EMAIL`) are still the examples of `.env.example`.
 
 Also fill in your shelter's public data in `config/shelter_config.py`, and set the
 address of your privacy policy in `templates/contacts/contact.html` (now `href="#"`).
+Commit these changes in your fork, or a later `git pull` on the server may refuse them.
 
 ---
 
@@ -99,6 +100,28 @@ DB migrations are applied automatically on container startup (`entrypoint.sh`).
 If the server was last updated before 24 December 2026, run
 `git pull --ff-only origin main` first: the old script reports "Web not responding"
 even when the site works, and does not reload nginx.
+
+---
+
+### Changing the example values on an installed server
+
+PostgreSQL keeps the password it was created with, so change it there first:
+
+```bash
+NEW=$(openssl rand -hex 32)
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' <<< "ALTER USER CURRENT_USER PASSWORD '$NEW';"
+sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$NEW/" .env
+```
+
+Edit the other values in `.env`, then:
+
+```bash
+docker compose up -d
+docker compose exec nginx nginx -s reload
+./setup_admin.sh   # only for DJANGO_SUPERUSER_PASSWORD
+```
+
+A new `SECRET_KEY` only logs everybody out.
 
 ---
 
