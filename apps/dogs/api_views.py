@@ -61,8 +61,7 @@ class DogViewSet(viewsets.ReadOnlyModelViewSet):
         instance = self.get_object()
         # Increment the counter only if it is not a request from the same session
         if not request.session.get(f'viewed_dog_{instance.id}'):
-            instance.view_count += 1
-            instance.save(update_fields=['view_count'])
+            instance.count_view()
             request.session[f'viewed_dog_{instance.id}'] = True
 
         serializer = self.get_serializer(instance)

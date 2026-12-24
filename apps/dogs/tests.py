@@ -6,9 +6,11 @@ DogAdmin (CRUD, image upload, filters, search).
 """
 import datetime
 import io
+import pkgutil
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -317,6 +319,77 @@ class DogDetailViewTest(TestCase):
         )
         self.published.refresh_from_db()
         self.assertEqual(self.published.view_count, count_before + 1)
+
+    def test_simultaneous_views_are_all_counted(self):
+        """Views recorded while this one is being served are not lost."""
+        slug = self.published.slug
+        for url, target in [
+            (reverse('dogs:detail', args=[slug]), 'django.views.generic.detail.SingleObjectMixin.get_object'),
+            (reverse('dog-detail', args=[slug]), 'rest_framework.generics.GenericAPIView.get_object'),
+        ]:
+            get_object = pkgutil.resolve_name(target)
+
+            def with_other_views(view):
+                dog = get_object(view)
+                Dog.objects.filter(pk=dog.pk).update(view_count=5)
+                return dog
+
+            with self.subTest(url=url), patch(target, with_other_views):
+                self.client.get(url)
+                self.published.refresh_from_db()
+                self.assertEqual(self.published.view_count, 6)
+
+
+class DogCacheTest(TestCase):
+    """Home page and similar dogs are cached: visits must not clear them, staff
+    edits must."""
+
+    def setUp(self):
+        cache.clear()
+        self.breed = BreedFactory(name='Old breed')
+        self.dog = DogFactory(slug='edited', breed=self.breed)
+        self.page = DogFactory().get_absolute_url()
+
+    def _pages(self):
+        return [self.client.get(url).content.decode() for url in ('/', self.page)]
+
+    def test_visits_keep_the_caches(self):
+        self._pages()
+        with self.assertNumQueries(0):
+            self.client.get('/')
+
+    def test_staff_edits_show_at_once(self):
+        for field, value in [('status', 'adopted'), ('is_published', False), ('slug', 'renamed')]:
+            with self.subTest(field=field):
+                dog = DogFactory()
+                url = dog.get_absolute_url()
+                cache.clear()
+                for page in self._pages():
+                    self.assertIn(url, page)
+                setattr(dog, field, value)
+                with self.captureOnCommitCallbacks(execute=True):
+                    dog.save()
+                for page in self._pages():
+                    self.assertNotIn(url, page)
+
+    def test_deleted_dog_and_renamed_breed_show_at_once(self):
+        self.assertIn('Old breed', self._pages()[0])
+        self.breed.name = 'New breed'
+        with self.captureOnCommitCallbacks(execute=True):
+            self.breed.save()
+        self.assertNotIn('Old breed', self._pages()[0])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.dog.delete()
+        for page in self._pages():
+            self.assertNotIn('/dogs/edited/', page)
+
+    def test_caches_are_cleared_after_the_commit(self):
+        """A page served while the staff edit is not committed yet (photos being
+        uploaded) caches the old data: it must not outlive the commit."""
+        with self.captureOnCommitCallbacks(execute=True):
+            self.dog.save()
+            cache.set('homepage_featured_dogs', [self.dog])
+        self.assertIsNone(cache.get('homepage_featured_dogs'))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

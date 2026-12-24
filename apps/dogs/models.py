@@ -243,6 +243,12 @@ class Dog(TimeStampedModel, PublishableModel):
         """Whether the dog is available for adoption."""
         return self.status == 'available' and self.is_published
 
+    def count_view(self):
+        """Add one view. A direct UPDATE loses no simultaneous view and sends no
+        post_save, which would clear the caches at every visit."""
+        Dog.objects.filter(pk=self.pk).update(view_count=models.F('view_count') + 1)
+        self.view_count += 1
+
     def get_absolute_url(self):
         """URL of the dog's public detail page (not the API endpoint)."""
         return reverse('dogs:detail', kwargs={'slug': self.slug})
