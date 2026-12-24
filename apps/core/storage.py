@@ -29,6 +29,11 @@ _http = urllib3.PoolManager(
 )
 
 
+# Room for the '_' and random characters (6 today, undocumented) that Cloudinary
+# appends to the file name
+SUFFIX_LENGTH = 10
+
+
 @deconstructible
 class CloudinaryMediaStorage(Storage):
     resource_type = 'image'
@@ -90,8 +95,12 @@ class CloudinaryMediaStorage(Storage):
         return file
 
     def get_available_name(self, name, max_length=None):
-        # Cloudinary appends a unique suffix itself; no existence check needed
-        return name if max_length is None else name[:max_length]
+        # Cloudinary appends a unique suffix itself; no existence check needed.
+        # The public ID it returns has the prefix and the suffix but no extension
+        if max_length is None:
+            return name
+        root, extension = os.path.splitext(name)
+        return root[:max_length - len(self.prefix) - SUFFIX_LENGTH] + extension
 
     @staticmethod
     def _raise_for_status(response):
