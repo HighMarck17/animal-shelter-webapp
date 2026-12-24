@@ -291,6 +291,13 @@ jobs:
           export CURL_CA_BUNDLE="$certs/fullchain.pem" COMPOSE_PROJECT_NAME=shelter
           command docker tag shelter:production shelter-web
 
+          # Some GitHub runners listen on 127.0.0.2:443, which blocks 0.0.0.0:443
+          cat > docker-compose.override.yml <<'EOF'
+          services:
+            nginx:
+              ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+          EOF
+
           # deploy.sh without its last block (the command dispatch)
           eval "$(sed '/^cd "\${SCRIPT_DIR}"/,$d' deploy.sh)"
           SCRIPT_DIR=$PWD
