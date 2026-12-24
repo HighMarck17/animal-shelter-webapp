@@ -5,6 +5,7 @@ CSRF, XSS/injection, IP tracking, end-to-end form submit.
 """
 from datetime import datetime, timezone
 from unittest.mock import patch
+from urllib.error import URLError
 
 from django.core import mail
 from django.core.cache import cache
@@ -381,6 +382,23 @@ class ContactFormEndToEndTest(TestCase):
         with patch('django.utils.timezone.now', return_value=now):
             self.client.post(reverse('contacts:contact'), data=_valid_post())
         self.assertIn('02/07/2026 alle 00:30', mail.outbox[0].body)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 8b. Google unreachable
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class CaptchaUnavailableTest(TestCase):
+
+    def setUp(self):
+        cache.clear()
+
+    def test_network_errors_become_a_form_error(self):
+        for exc in (URLError('unreachable'), TimeoutError(), ConnectionResetError()):
+            with self.subTest(exc=exc), patch('django_recaptcha.client.recaptcha_request', side_effect=exc):
+                response = self.client.post(reverse('contacts:contact'), data=_valid_post())
+                self.assertContains(response, 'Verifica CAPTCHA non disponibile')
+        self.assertFalse(ContactMessage.objects.exists())
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
