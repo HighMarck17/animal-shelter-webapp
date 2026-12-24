@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   /* --- Gallery cane: swipe touch --- */
-  var galleryMain = document.querySelector('.dog-gallery__main');
+  var galleryMain = document.querySelector('.dog-detail__main-image');
   if (galleryMain && mainImg) {
     var touchStartX = 0;
     galleryMain.addEventListener('touchstart', function (e) {

@@ -28,7 +28,7 @@ class HomeView(TemplateView):
         # Stats with cache
         stats = cache.get(cache_key_stats)
         if stats is None:
-            total_dogs = Dog.objects.published().count()
+            total_dogs = Dog.objects.published().exclude(status='adopted').count()
             stats = {
                 'total_dogs': total_dogs,
                 'available_dogs': Dog.objects.available().count(),

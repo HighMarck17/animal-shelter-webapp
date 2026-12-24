@@ -14,7 +14,7 @@
       {% trans "Trova il tuo nuovo amico a quattro zampe" %}
     </p>
     <p class="text-muted mt-sm" style="font-size: var(--text-sm);">
-      {% blocktrans count counter=total_count %}{{ counter }} cane disponibile{% plural %}{{ counter }} cani disponibili{% endblocktrans %}
+      {% blocktrans count counter=total_count %}{{ counter }} cane{% plural %}{{ counter }} cani{% endblocktrans %}
     </p>
   </div>
 
@@ -168,9 +168,9 @@
   {% if is_paginated %}
   <div class="pagination">
     {% if page_obj.has_previous %}
-    <a href="?page=1{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}"
+    <a href="?page=1{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}"
        class="pagination__btn">{% trans "Prima" %}</a>
-    <a href="?page={{ page_obj.previous_page_number }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}"
+    <a href="?page={{ page_obj.previous_page_number }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}"
        class="pagination__btn">&lsaquo; {% trans "Precedente" %}</a>
     {% endif %}
 
@@ -179,9 +179,9 @@
     </span>
 
     {% if page_obj.has_next %}
-    <a href="?page={{ page_obj.next_page_number }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}"
+    <a href="?page={{ page_obj.next_page_number }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}"
        class="pagination__btn">{% trans "Successiva" %} &rsaquo;</a>
-    <a href="?page={{ page_obj.paginator.num_pages }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}"
+    <a href="?page={{ page_obj.paginator.num_pages }}{% for key, value in current_filters.items %}{% if value %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}"
        class="pagination__btn">{% trans "Ultima" %}</a>
     {% endif %}
   </div>
