@@ -301,6 +301,10 @@ jobs:
           configure_domain
           update | ok
 
+          # A 20 MB upload reaches Django (403: no CSRF token), nginx would say 413
+          head -c 20M /dev/zero > upload.bin
+          test "$(curl -s -o /dev/null -w '%{http_code}' -F f=@upload.bin https://example.com/admin/login/)" = 403
+
           # The ACME challenge path that certbot writes is served over HTTP
           docker compose --profile certbot run --rm --entrypoint sh certbot -c \
             'cd /var/www/certbot && mkdir -p .well-known/acme-challenge && echo ok > .well-known/acme-challenge/ci'
@@ -319,6 +323,11 @@ jobs:
           import sys
           from django.contrib.auth import get_user_model
           assert get_user_model().objects.get(username='admin').check_password(sys.stdin.read().rstrip('\n'))"
+
+          # web comes back with another IP (its old one is taken): update reloads nginx
+          docker compose stop web
+          docker run -d --network shelter_shelter_net --entrypoint sleep shelter:production 300
+          update | ok
 
       - name: Production container logs
         if: always()
