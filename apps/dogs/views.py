@@ -100,9 +100,7 @@ class DogDetailView(DetailView):
     
     def get_object(self):
         obj = super().get_object()
-        # Increment view count
-        obj.view_count += 1
-        obj.save(update_fields=['view_count'])
+        obj.count_view()
         return obj
     
     def get_context_data(self, **kwargs):
