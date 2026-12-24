@@ -6,7 +6,7 @@ DogAdmin (CRUD, image upload, filters, search).
 """
 import datetime
 import io
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -16,6 +16,7 @@ from django.urls import reverse
 from PIL import Image as PILImage
 
 from apps.dogs.models import Breed, Dog
+from apps.dogs.serializers import DogDetailSerializer
 from apps.dogs.validators import validate_dog_image
 
 from conftest import BreedFactory, DogFactory
@@ -475,3 +476,14 @@ class DogAdminTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Unico Nomespecialetest')
+
+
+class DaysInShelterTest(TestCase):
+
+    @override_settings(TIME_ZONE='Europe/Rome')
+    def test_days_are_counted_on_the_local_date(self):
+        dog = DogFactory(arrival_date=datetime.date(2026, 7, 1))
+        now = datetime.datetime(2026, 7, 1, 22, 30, tzinfo=datetime.timezone.utc)
+        with patch('django.utils.timezone.now', return_value=now):
+            data = DogDetailSerializer(dog).data
+        self.assertEqual(data['days_in_shelter'], 1)

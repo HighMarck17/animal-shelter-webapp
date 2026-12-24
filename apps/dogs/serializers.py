@@ -76,5 +76,5 @@ class DogDetailSerializer(serializers.ModelSerializer):
         if obj.status == 'adopted' and obj.adoption_date:
             delta = obj.adoption_date - obj.arrival_date
         else:
-            delta = timezone.now().date() - obj.arrival_date
+            delta = timezone.localdate() - obj.arrival_date
         return delta.days
