@@ -355,6 +355,8 @@ class DogCacheTest(TestCase):
 
     def test_visits_keep_the_caches(self):
         self._pages()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.get(self.page)
         with self.assertNumQueries(0):
             self.client.get('/')
 
