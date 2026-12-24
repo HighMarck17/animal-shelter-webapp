@@ -42,14 +42,14 @@
       {% if photos %}
       <div class="dog-gallery">
         {% if dog.main_image %}
-        <div class="dog-gallery__thumb active"
+        <div class="dog-gallery__thumb active" role="button" tabindex="0"
              data-src="{{ dog.main_image.url }}"
              data-alt="{{ dog.name }}">
           <img src="{{ dog.main_image.url }}" alt="{{ dog.name }}">
         </div>
         {% endif %}
         {% for image in photos %}
-        <div class="dog-gallery__thumb{% if forloop.first and not dog.main_image %} active{% endif %}"
+        <div class="dog-gallery__thumb{% if forloop.first and not dog.main_image %} active{% endif %}" role="button" tabindex="0"
              data-src="{{ image.image.url }}"
              data-alt="{{ image.caption|default:dog.name }}"
              title="{{ image.caption }}">
