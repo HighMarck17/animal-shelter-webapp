@@ -17,6 +17,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image as PILImage
 
+from apps.dogs.filters import DogFilter
 from apps.dogs.models import Breed, Dog, DogImage
 from apps.dogs.serializers import DogDetailSerializer
 from apps.dogs.validators import validate_dog_image
@@ -372,27 +373,27 @@ class DogApiFilterTest(TestCase):
 
     URL = '/api/v1/dogs/'
 
-    def test_negative_numbers_refused(self):
-        """Only the size of positive numbers is limited by django-filter."""
+    def test_huge_exponents_do_not_reach_the_database(self):
+        """They blocked the worker or made PostgreSQL answer with an error."""
+        fields = DogFilter({}).form.fields
         for name in ('age_min', 'age_max', 'weight_min', 'weight_max'):
-            with self.subTest(name=name):
-                response = self.client.get(self.URL, {name: '-1e2000'})
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(list(response.json()), [name])
-
-    def test_tiny_numbers_do_not_reach_the_database(self):
-        """PostgreSQL answered with an error, SQLite does not."""
-        for name in ('weight_min', 'weight_max'):
-            self.assertEqual(self.client.get(self.URL, {name: '1e-2000'}).status_code, 400)
+            for value, status in (('-1e2000', 400), ('1e2000', 400), ('0e2000', 200), ('1e-2000', 200)):
+                with self.subTest(name=name, value=value):
+                    self.assertEqual(self.client.get(self.URL, {name: value}).status_code, status)
+            for value in ('0e2000', '1e-2000'):
+                self.assertEqual(repr(fields[name].clean(value)), '0.0')
 
     def test_ranges(self):
-        for name, age, weight in (('Piccolo', 0, 4), ('Medio', 4, 20), ('Grande', 9, 40)):
+        for name, age, weight in (('Piccolo', 0, 4), ('Medio', 4, 20), ('Grande', 9, 40),
+                                  ('Leggero', 1, '4.55')):
             DogFactory(name=name, age_years=age, weight=weight)
         for query, names in (
-            ({'age_min': 0}, ['Grande', 'Medio', 'Piccolo']),
+            ({'age_min': 0}, ['Grande', 'Leggero', 'Medio', 'Piccolo']),
             ({'age_min': 4, 'age_max': 4}, ['Medio']),
             ({'weight_min': '19.5'}, ['Grande', 'Medio']),
             ({'weight_max': 0}, []),
+            ({'weight_min': '4.55', 'weight_max': '4.55'}, ['Leggero']),
+            ({'age_min': -1}, ['Grande', 'Leggero', 'Medio', 'Piccolo']),
         ):
             with self.subTest(query=query):
                 dogs = self.client.get(self.URL, query).json()['results']
