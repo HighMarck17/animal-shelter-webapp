@@ -9,8 +9,11 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, override_settings
 from django.utils.log import configure_logging
+
+from apps.contacts.forms import ContactForm
 
 ENV = {
     'SECRET_KEY': 'dummy', 'IS_LOCAL': 'True',
@@ -56,6 +59,13 @@ class ProductionErrorEmailTest(SimpleTestCase):
         with patch('apps.contacts.views.ContactSuccessView.get', side_effect=RuntimeError):
             response = self.client.get('/contacts/success/')
         self.assertEqual(response.status_code, 500)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_unreachable_captcha_is_emailed(self):
+        form = ContactForm({'g-recaptcha-response': 'token'})
+        with patch('django_recaptcha.client.recaptcha_request', side_effect=TimeoutError):
+            with self.assertRaises(ValidationError):
+                form.fields['captcha'].clean('token')
         self.assertEqual(len(mail.outbox), 1)
 
     def test_other_suspicious_requests_are_still_emailed(self):

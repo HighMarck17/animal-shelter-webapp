@@ -1,17 +1,34 @@
 """
 Contacts app forms - with security and spam protections
 """
+import logging
+from http.client import HTTPException
+
 from django import forms # pyright: ignore[reportMissingModuleSource]
 from django_recaptcha.fields import ReCaptchaField # pyright: ignore[reportMissingImports]
 from django_recaptcha.widgets import ReCaptchaV2Checkbox # pyright: ignore[reportMissingImports]
 from .models import ContactMessage
+
+logger = logging.getLogger(__name__)
+
+
+class ContactReCaptchaField(ReCaptchaField):
+    """The library turns only HTTPError into a form error: any other failure
+    while calling Google (network, broken reply) would answer HTTP 500."""
+
+    def validate(self, value):
+        try:
+            super().validate(value)
+        except (OSError, HTTPException, ValueError) as exc:
+            logger.error(f"reCAPTCHA verification unavailable: {exc!r}")
+            raise forms.ValidationError(self.error_messages['captcha_error'], code='captcha_error')
 
 
 class ContactForm(forms.ModelForm):
     """Contact message form with spam protections."""
     
     # === CAPTCHA (Google reCAPTCHA) ===
-    captcha = ReCaptchaField(
+    captcha = ContactReCaptchaField(
         widget=ReCaptchaV2Checkbox(
             attrs={
                 'data-theme': 'light',
@@ -21,7 +38,8 @@ class ContactForm(forms.ModelForm):
         label='Verifica di sicurezza',
         error_messages={
             'required': 'Per favore completa la verifica CAPTCHA',
-            'invalid': 'CAPTCHA non valido, riprova'
+            'captcha_invalid': 'CAPTCHA non valido, riprova',
+            'captcha_error': 'Verifica CAPTCHA non disponibile, riprova tra qualche minuto'
         }
     )
     
