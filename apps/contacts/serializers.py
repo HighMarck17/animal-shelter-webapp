@@ -27,6 +27,12 @@ class ContactMessageSerializer(serializers.ModelSerializer):
             )
         return value
     
+    def validate_message(self, value):
+        """Same limit as the form."""
+        if len(value.replace('\r\n', '\n')) > 2000:
+            raise serializers.ValidationError('Il messaggio è troppo lungo (massimo 2000 caratteri)')
+        return value
+
     def create(self, validated_data):
         """Create a new message."""
         return ContactMessage.objects.create(**validated_data)

@@ -125,7 +125,11 @@ class ContactForm(forms.ModelForm):
         # Prevent short messages
         if len(message) < 20: # TODO: move this value to settings / the env file?
             raise forms.ValidationError('Il messaggio è troppo corto (minimo 20 caratteri)')
-        
+
+        # Browsers count a line break as one character but send it as CRLF
+        if len(message.replace('\r\n', '\n')) > 2000:
+            raise forms.ValidationError('Il messaggio è troppo lungo (massimo 2000 caratteri)')
+
         # Prevent links (spam indicator)
         link_count = message.lower().count('http')
         if link_count >= 1:
@@ -134,7 +138,7 @@ class ContactForm(forms.ModelForm):
         # Common spam words (only a few; TODO: maintain a fuller list in a dedicated file)
         spam_words = ['viagra', 'casino', 'lottery', 'prize',
                       'crypto', 'bitcoin', 'free money', 'merda', 
-                      'cazzo', 'sex', 'porco dio', 'sesso', 
+                      'cazzo', 'porco dio',
                       'dio cane', 'click here', 'subscribe', 'buy now']
         message_lower = message.lower()
         for word in spam_words:
