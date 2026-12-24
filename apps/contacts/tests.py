@@ -615,6 +615,7 @@ class ContactApiTest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(list(response.json()), ['message'])
         self.assertEqual(self._post({'message': 'a' * 2000}).status_code, 201)
+        self.assertEqual(self._post({'message': 'a\r\n' * 1000}).status_code, 201)
 
     def test_unpublished_dog_rejected(self):
         dog = DogFactory(is_published=False)
