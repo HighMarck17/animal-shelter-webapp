@@ -680,6 +680,9 @@ textarea.form-control {
   user-select: none;
 }
 
+/* .faq-item nasconde ciò che esce dal bordo, contorno del focus compreso */
+.faq-question:focus-visible { outline-offset: -3px; }
+
 .faq-item.is-open .faq-question { background: var(--color-primary-highlight); }
 
 .faq-question h3 {

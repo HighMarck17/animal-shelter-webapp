@@ -52,13 +52,24 @@ document.addEventListener('DOMContentLoaded', function () {
       document.querySelectorAll('.faq-item.is-open').forEach(function (open) {
         open.classList.remove('is-open');
         open.querySelector('.faq-answer').style.maxHeight = '0';
+        open.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
       });
 
       /* Apri quello cliccato se era chiuso */
       if (!isOpen) {
         item.classList.add('is-open');
         answer.style.maxHeight = answer.scrollHeight + 'px';
+        this.setAttribute('aria-expanded', 'true');
       }
+    });
+  });
+
+  /* Invio e Spazio sugli elementi cliccabili che non sono pulsanti veri */
+  document.querySelectorAll('.faq-question, .dog-gallery__thumb').forEach(function (el) {
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) this.click();
     });
   });
 
