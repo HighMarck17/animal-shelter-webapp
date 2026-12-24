@@ -1,0 +1,2 @@
+# CRLF from a Windows checkout breaks the scripts inside the containers
+*.sh text eol=lf

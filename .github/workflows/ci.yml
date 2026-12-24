@@ -301,6 +301,14 @@ jobs:
           configure_domain
           update | ok
 
+          # first-deploy again after an interruption that left the temporary HTTP config
+          cp nginx/conf.d/default.conf nginx/conf.d/default.conf.bak
+          echo 'server { listen 80; }' > nginx/conf.d/default.conf
+          docker compose exec -T nginx nginx -s reload
+          sleep 1
+          setup_ssl
+          curl -fsS -o /dev/null --retry 3 --retry-all-errors https://example.com/
+
           # A 20 MB upload reaches Django (403: no CSRF token), nginx would say 413
           head -c 20M /dev/zero > upload.bin
           test "$(curl -s -o /dev/null -w '%{http_code}' -F f=@upload.bin https://example.com/admin/login/)" = 403
