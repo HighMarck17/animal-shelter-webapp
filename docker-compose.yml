@@ -118,6 +118,7 @@ services:
       - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.test_pg
+      DB_HOST: db
     depends_on:
       db:
         condition: service_healthy

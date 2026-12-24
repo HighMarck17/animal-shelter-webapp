@@ -33,6 +33,16 @@ check_prerequisites() {
         grep -qE "^${var}=[[:space:]\"']*[^[:space:]\"']" "${SCRIPT_DIR}/.env" || missing+=("$var")
     done
     [[ ${#missing[@]} -gt 0 ]] && error "Missing or empty variables in .env: ${missing[*]}"
+
+    # Values still equal to .env.example are public (and certbot refuses example.com)
+    local example=()
+    for var in SECRET_KEY DB_PASSWORD REDIS_PASSWORD DJANGO_SUPERUSER_PASSWORD ADMIN_EMAIL STAFF_EMAIL; do
+        if grep -qxFf <(grep -E "^${var}=" "${SCRIPT_DIR}/.env.example") "${SCRIPT_DIR}/.env"; then example+=("$var"); fi
+    done
+    if [[ ${#example[@]} -gt 0 ]]; then
+        [[ "${1:-}" == "first-deploy" ]] && error "Set your own values in .env, these are still the public examples: ${example[*]}"
+        warn "Still the public example values in .env: ${example[*]}"
+    fi
     success "Critical .env variables configured"
 }
 
@@ -263,7 +273,7 @@ cd "${SCRIPT_DIR}"
 case "${1:-}" in
     first-deploy)
         echo -e "\n${BOLD}=== FIRST DEPLOY — Animal Shelter WebApp ===${NC}"
-        check_prerequisites
+        check_prerequisites first-deploy
         configure_domain
         build_and_deploy
         setup_ssl

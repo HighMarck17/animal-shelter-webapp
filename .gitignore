@@ -182,3 +182,6 @@ CLAUDE.md
 
 # Docker local override (non committare)
 docker-compose.override.yml
+
+# Database backups
+*.sql

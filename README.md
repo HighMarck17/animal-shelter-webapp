@@ -67,7 +67,8 @@ to touch **two files**:
 2. **`.env`** — secrets and runtime settings (copied from `.env.example`):
    `SECRET_KEY`, database, email/SMTP, reCAPTCHA, Cloudinary.
 
-No application code needs to be edited to rebrand the site.
+No application code needs to be edited to rebrand the site, except the link to your
+privacy policy in `templates/contacts/contact.html`.
 
 ```bash
 git clone <your-fork-url> && cd animal-shelter-webapp
@@ -386,6 +387,7 @@ IS_LOCAL=False
 SECRET_KEY=<64-char-key>
 ALLOWED_HOSTS=your-domain.com,www.your-domain.com
 DB_HOST=db
+DB_PASSWORD=<password>
 REDIS_URL=redis://redis:6379/1
 REDIS_PASSWORD=<password>
 CSRF_TRUSTED_ORIGINS=https://your-domain.com
@@ -393,8 +395,13 @@ CORS_ALLOWED_ORIGINS=https://your-domain.com
 SECURE_SSL_REDIRECT=True
 SESSION_COOKIE_SECURE=True
 CSRF_COOKIE_SECURE=True
+ADMIN_EMAIL=<your address>
+STAFF_EMAIL=<who receives the contact messages>
+DEFAULT_FROM_EMAIL=<verified sender>
+DJANGO_SUPERUSER_PASSWORD=<password>
 ```
 
+Replace the email, reCAPTCHA and Cloudinary examples too.
 See [DEPLOY.md](DEPLOY.md) for the full guided deployment.
 
 ---
