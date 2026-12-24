@@ -49,6 +49,10 @@ Open `.env` and set **all** the real values:
 | `EMAIL_*` | Brevo SMTP credentials |
 | `DJANGO_SUPERUSER_PASSWORD` | secure admin password |
 
+Avoid `$` in the other secrets, or put the value in single quotes: Docker Compose
+expands it, so `DB_PASSWORD=pa$word` becomes `pa`. Do this before the first deploy:
+PostgreSQL keeps the password it was created with.
+
 Also fill in your shelter's public data in `config/shelter_config.py`.
 
 ---
