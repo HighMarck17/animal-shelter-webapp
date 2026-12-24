@@ -69,6 +69,7 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'apps.core.middleware.ResponseTimeMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'apps.core.middleware.SessionCookieMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

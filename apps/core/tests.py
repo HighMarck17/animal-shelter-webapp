@@ -5,12 +5,14 @@ ResponseTimeMiddleware.
 """
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from rest_framework.throttling import SimpleRateThrottle
 
+from apps.core.middleware import SessionCookieMiddleware
 from apps.core.views import rate_limit_view
 
 
@@ -214,3 +216,31 @@ class EnglishDeployTest(TestCase):
             for text in ['<html lang="en">', *texts]:
                 with self.subTest(url=url, text=text):
                     self.assertContains(page, text)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 7. Session cookie
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class SessionCookieTest(TestCase):
+
+    def _key_after(self, cookie):
+        name = settings.SESSION_COOKIE_NAME
+        request = RequestFactory().get('/', headers={'cookie': f'{name}={cookie}'})
+        return SessionCookieMiddleware(lambda r: r.COOKIES.get(name))(request)
+
+    def test_impossible_keys_are_dropped(self):
+        """A quoted cookie can carry any byte, NUL included."""
+        for cookie in ('"\\000aaaaaaaa"', '"aaaa\\012aaaa"', "aaaaaaaa'--", ''):
+            with self.subTest(cookie=cookie):
+                self.assertIsNone(self._key_after(cookie))
+
+    def test_real_sessions_are_kept(self):
+        self.assertEqual(self._key_after('0a1b2c3d4e5f'), '0a1b2c3d4e5f')
+        self.client.force_login(User.objects.create_superuser('staff', 'staff@example.com', 'x'))
+        self.assertEqual(self.client.get(reverse('admin:index')).status_code, 200)
+
+    def test_runs_before_the_session_is_read(self):
+        order = settings.MIDDLEWARE.index
+        self.assertLess(order('apps.core.middleware.SessionCookieMiddleware'),
+                        order('django.contrib.sessions.middleware.SessionMiddleware'))

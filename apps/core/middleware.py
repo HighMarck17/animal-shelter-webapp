@@ -4,6 +4,8 @@ Custom middleware.
 import time
 import logging
 
+from django.conf import settings # pyright: ignore[reportMissingModuleSource]
+
 from apps.core.client_ip import get_client_ip
 
 logger = logging.getLogger(__name__)
@@ -32,6 +34,19 @@ class ResponseTimeMiddleware:
             )
 
         return response
+
+
+class SessionCookieMiddleware:
+    """Drop session cookies that Django cannot have created. PostgreSQL refuses
+    a NUL character: every request with one answered 500 and emailed the admins."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not request.COOKIES.get(settings.SESSION_COOKIE_NAME, 'a').isalnum():
+            del request.COOKIES[settings.SESSION_COOKIE_NAME]
+        return self.get_response(request)
 
 
 class RequestLoggingMiddleware:
