@@ -116,14 +116,16 @@ document.addEventListener('DOMContentLoaded', function () {
   /* --- Gallery cane: swipe touch --- */
   var galleryMain = document.querySelector('.dog-detail__main-image');
   if (galleryMain && mainImg) {
-    var touchStartX = 0;
+    var touchStart = null;
     galleryMain.addEventListener('touchstart', function (e) {
-      touchStartX = e.touches[0].clientX;
+      touchStart = e.touches.length === 1 ? e.touches[0] : null; // two fingers: zoom
     }, { passive: true });
 
     galleryMain.addEventListener('touchend', function (e) {
-      var delta = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(delta) < 40) return;
+      if (!touchStart) return;
+      var delta = e.changedTouches[0].clientX - touchStart.clientX;
+      var deltaY = e.changedTouches[0].clientY - touchStart.clientY;
+      if (Math.abs(delta) < 40 || Math.abs(delta) < Math.abs(deltaY)) return;
       var thumbs = Array.from(document.querySelectorAll('.dog-gallery__thumb'));
       if (!thumbs.length) return;
       var activeIdx = thumbs.findIndex(function (t) { return t.classList.contains('active'); });

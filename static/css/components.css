@@ -996,7 +996,7 @@ textarea.form-control {
 
 @media (max-width: 768px) {
   .dog-detail {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
     margin-bottom: var(--space-10);
   }
