@@ -98,6 +98,21 @@ class AxesBruteForceTest(TestCase):
             {'203.0.113.1', '203.0.113.2'},
         )
 
+    @override_settings(AXES_FAILURE_LIMIT=3, AXES_ENABLED=True)
+    def test_axes_locks_the_address_not_the_username(self):
+        """Failures from one address must not keep the real user out."""
+        User.objects.create_superuser('boss', 'boss@example.com', 'Boss1234!')
+
+        def login(password, addr, username='boss'):
+            return self.client.post(self.admin_url, {'username': username, 'password': password},
+                                    REMOTE_ADDR=addr).status_code
+
+        for _ in range(3):
+            login('wrong', '203.0.113.1')
+        self.assertEqual(login('Boss1234!', '203.0.113.1'), 429)
+        self.assertEqual(login('wrong', '203.0.113.1', username='other'), 429)
+        self.assertEqual(login('Boss1234!', '203.0.113.2'), 302)
+
     @override_settings(AXES_FAILURE_LIMIT=3, AXES_ENABLED=True, AXES_RESET_ON_SUCCESS=True)
     def test_axes_records_failed_attempts(self):
         """Each failed attempt is recorded in AccessAttempt."""
