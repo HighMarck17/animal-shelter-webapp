@@ -1,8 +1,12 @@
 """
 Custom middleware.
 """
+import codecs
 import time
 import logging
+
+from django.conf import settings # pyright: ignore[reportMissingModuleSource]
+from django.http import HttpResponseBadRequest # pyright: ignore[reportMissingModuleSource]
 
 from apps.core.client_ip import get_client_ip
 
@@ -32,6 +36,26 @@ class ResponseTimeMiddleware:
             )
 
         return response
+
+
+class MalformedRequestMiddleware:
+    """Stop input that no browser sends and that PostgreSQL refuses: without
+    this every such request answered 500 and emailed the admins."""
+
+    CHARSETS = ('utf-8', 'ascii', 'iso8859-1', 'cp1252')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # The client chooses how its parameters are decoded
+        if request.encoding and codecs.lookup(request.encoding).name not in self.CHARSETS:
+            return HttpResponseBadRequest('Unsupported charset')
+
+        if '\x00' in request.COOKIES.get(settings.SESSION_COOKIE_NAME, ''):
+            del request.COOKIES[settings.SESSION_COOKIE_NAME]
+
+        return self.get_response(request)
 
 
 class RequestLoggingMiddleware:
