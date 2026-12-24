@@ -22,7 +22,6 @@
   {% if messages_sent_today > 0 %}
   <div class="alert alert-info mb-lg reveal">
     {% blocktrans with sent=messages_sent_today %}Messaggi inviati oggi: <strong>{{ sent }}</strong>.{% endblocktrans %}
-    {% trans "Puoi fare al massimo 3 invii all'ora, compresi quelli non accettati." %}
   </div>
   {% endif %}
 
@@ -69,6 +68,7 @@
 
     <div class="alert alert-warning mb-lg">
       <strong>{% trans "Protezione Anti-Spam:" %}</strong> {% trans "Questo form è protetto da Google reCAPTCHA e rate limit. I tuoi dati sono protetti e verranno utilizzati solo per rispondere alla tua richiesta." %}
+      {% trans "Puoi fare al massimo 3 invii all'ora, compresi quelli non accettati." %}
     </div>
 
     <form method="post" style="display: flex; flex-direction: column; gap: var(--space-5);">

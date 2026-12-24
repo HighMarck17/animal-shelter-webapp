@@ -3,9 +3,11 @@ API Views for Contact app
 """
 from rest_framework import mixins, status, viewsets # pyright: ignore[reportMissingImports]
 from rest_framework.response import Response # pyright: ignore[reportMissingImports]
+from apps.core.client_ip import get_client_ip
 from apps.core.throttling import ContactRateThrottle
 
 from .models import ContactMessage
+from .notifications import send_notification_email
 from .serializers import ContactMessageSerializer
 
 
@@ -28,7 +30,11 @@ class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         """Create a new message - public."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
+        message = serializer.save(
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
+        )
+        send_notification_email(request, message)
 
         return Response(
             {

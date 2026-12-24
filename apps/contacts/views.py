@@ -5,10 +5,8 @@ from django.views.generic import FormView, TemplateView # pyright: ignore[report
 from django.contrib import messages # pyright: ignore[reportMissingModuleSource]
 from django.urls import reverse_lazy # pyright: ignore[reportMissingModuleSource]
 from django_ratelimit.decorators import ratelimit # pyright: ignore[reportMissingImports]
-from django.utils import timezone # pyright: ignore[reportMissingModuleSource]
 from django.utils.decorators import method_decorator # pyright: ignore[reportMissingModuleSource]
 from django.core.cache import cache # pyright: ignore[reportMissingModuleSource]
-from django.core.mail import send_mail # pyright: ignore[reportMissingModuleSource]
 from django.conf import settings # pyright: ignore[reportMissingModuleSource]
 from django.utils.translation import gettext as _ # pyright: ignore[reportMissingModuleSource]
 import logging # pyright: ignore[reportMissingModuleSource]
@@ -16,6 +14,7 @@ import logging # pyright: ignore[reportMissingModuleSource]
 from apps.core.client_ip import get_client_ip
 
 from .forms import ContactForm
+from .notifications import send_notification_email
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +72,9 @@ class ContactView(FormView):
                     'Per favore riprova tra qualche ora o contattaci telefonicamente al %(phone)s.'
                 ) % {'phone': settings.CONTACT_PHONE}
             )
-            return self.render_to_response(self.get_context_data())
+            # Unbound: validating again would call Google for every refused attempt
+            form = ContactForm(initial=request.POST.dict())
+            return self.render_to_response(self.get_context_data(form=form))
         
         return super().post(request, *args, **kwargs)
     
@@ -94,7 +95,7 @@ class ContactView(FormView):
         message.save()
 
         # Send notification email to admin
-        self.send_notification_email(message)
+        send_notification_email(self.request, message)
         
         # Increment cache counter for this IP
         ip = get_client_ip(self.request)
@@ -126,66 +127,6 @@ class ContactView(FormView):
             _('❌ Errore nell\'invio del messaggio. Controlla i campi evidenziati.')
         )
         return super().form_invalid(form)
-    
-    def send_notification_email(self, message):
-        """Send a notification email to the staff when a new message arrives."""
-        try:
-            recipient_email = settings.STAFF_EMAIL
-            subject = f'🐾 Nuovo messaggio da {message.name} - {message.get_subject_display()}'
-            
-            email_body = f"""
-Nuovo messaggio ricevuto dal form contatti del sito del {settings.SHELTER_NAME}!
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-👤 MITTENTE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Nome: {message.name}
-Email: {message.email}
-Telefono: {message.phone or 'Non fornito'}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 DETTAGLI RICHIESTA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Oggetto: {message.get_subject_display()}
-Cane di interesse: {message.dog.name if message.dog else 'Nessuno specifico'}
-Data/Ora: {timezone.localtime(message.created_at).strftime('%d/%m/%Y alle %H:%M')}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-💬 MESSAGGIO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-{message.message}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔍 INFO TECNICHE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-IP Address: {message.ip_address}
-User Agent: {message.user_agent[:100]}
-CAPTCHA Score: {message.spam_score}
-ID Messaggio: #{message.id}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Rispondi direttamente a: {message.email}
-
-Per visualizzare nel pannello admin:
-{self.request.build_absolute_uri(f'/{settings.ADMIN_URL}contacts/contactmessage/{message.id}/change/')}
-
----
-Questo messaggio è stato generato automaticamente dal sito {settings.SHELTER_NAME}.
-            """
-            
-            send_mail(
-                subject=subject,
-                message=email_body,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[recipient_email],
-                fail_silently=False,
-            )
-            
-            logger.info(f"📧 Notification email sent to {recipient_email} for message ID {message.id}")
-
-        except Exception as e:
-            logger.error(f"❌ Notification email failed: {str(e)}")
 
 
 class ContactSuccessView(TemplateView):
