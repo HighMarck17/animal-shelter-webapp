@@ -277,6 +277,51 @@ jobs:
           cache.clear(); assert cache.get("k") is None
           print("Django cache on hardened Redis: OK")'
 
+      # docker-compose.yml as on a server, driven by the functions of deploy.sh:
+      # HTTPS (throwaway certificate) -> nginx -> web -> db and redis
+      - name: Full stack behind nginx
+        run: |
+          sed -e 's/^ALLOWED_HOSTS=.*/ALLOWED_HOSTS=example.com/' -e 's/^DEBUG=.*/DEBUG=False/' \
+            -e 's/^DB_HOST=.*/DB_HOST=db/' -e 's|^REDIS_URL=.*|REDIS_URL=redis://redis:6379/1|' .env.example > .env
+          certs=/etc/letsencrypt/live/example.com
+          sudo mkdir -p "$certs"
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=example.com \
+            -addext subjectAltName=DNS:example.com -keyout "$certs/privkey.pem" -out "$certs/fullchain.pem"
+          echo "127.0.0.1 example.com" | sudo tee -a /etc/hosts
+          export CURL_CA_BUNDLE="$certs/fullchain.pem" COMPOSE_PROJECT_NAME=shelter
+          command docker tag shelter:production shelter-web
+
+          # deploy.sh without its last block (the command dispatch)
+          eval "$(sed '/^cd "\${SCRIPT_DIR}"/,$d' deploy.sh)"
+          SCRIPT_DIR=$PWD
+          confirm() { :; }; git() { :; }
+          docker() { case "$*" in "compose pull"*|"compose build"*) ;; *) command docker "$@" ;; esac; }
+          ok() { tee /dev/stderr | grep 'Deploy completed successfully'; }
+
+          configure_domain
+          update | ok
+
+          # The ACME challenge path that certbot writes is served over HTTP
+          docker compose --profile certbot run --rm --entrypoint sh certbot -c \
+            'cd /var/www/certbot && mkdir -p .well-known/acme-challenge && echo ok > .well-known/acme-challenge/ci'
+          curl -fsS http://example.com/.well-known/acme-challenge/ci | grep -x ok
+
+          # setup_admin.sh keeps the password as written, also with an older .env in web
+          sed -i '/^DJANGO_SUPERUSER_PASSWORD=/d' .env
+          echo >> .env  # .env.example has no final newline
+          cat >> .env <<'EOF'
+          DEFAULT_FROM_EMAIL=Canile <ci@example.com>
+          DJANGO_SUPERUSER_PASSWORD=it's $HOME "x" \n
+          EOF
+          check_prerequisites
+          setup_admin
+          tail -n 1 .env | cut -d= -f2- | docker compose exec -T web python manage.py shell -c "
+          import sys
+          from django.contrib.auth import get_user_model
+          assert get_user_model().objects.get(username='admin').check_password(sys.stdin.read().rstrip('\n'))"
+
       - name: Production container logs
         if: always()
-        run: docker logs web || true
+        run: |
+          docker logs web || true
+          docker compose -p shelter logs --tail 50 || true

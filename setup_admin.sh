@@ -6,7 +6,13 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
-export $(grep -v '^#' .env | grep -v '^$' | xargs)
+# Take the values as written in .env, minus the outer quotes: no shell or
+# Compose expansion, so the password is exactly the one in the file
+for name in DJANGO_SUPERUSER_USERNAME DJANGO_SUPERUSER_EMAIL ADMIN_EMAIL DJANGO_SUPERUSER_PASSWORD; do
+    value=$(sed -n "s/[[:space:]]*\$//; s/^$name=[[:space:]]*//p" .env | tail -n 1)
+    case $value in \"*\"|\'*\') value=${value:1:-1} ;; esac
+    printf -v "$name" '%s' "$value"
+done
 
 USERNAME="${DJANGO_SUPERUSER_USERNAME:-admin}"
 EMAIL="${DJANGO_SUPERUSER_EMAIL:-${ADMIN_EMAIL:-admin@example.com}}"
@@ -19,18 +25,21 @@ fi
 
 echo "→ Creazione/reset superuser: $USERNAME ($EMAIL)"
 
-docker compose exec -T web python manage.py shell <<PYEOF
+# The values travel on stdin, never inside the Python source
+printf '%s\n' "$USERNAME" "$EMAIL" "$PASSWORD" | docker compose exec -T web python manage.py shell -c "
+import sys
 from django.contrib.auth import get_user_model
+username, email, password = sys.stdin.read().split('\n')[:3]
 User = get_user_model()
 user, created = User.objects.get_or_create(
-    username='${USERNAME}',
-    defaults={'email': '${EMAIL}', 'is_staff': True, 'is_superuser': True}
+    username=username,
+    defaults={'email': email, 'is_staff': True, 'is_superuser': True}
 )
 if not created:
-    user.email = '${EMAIL}'
+    user.email = email
     user.is_staff = True
     user.is_superuser = True
-user.set_password('${PASSWORD}')
+user.set_password(password)
 user.save()
-print(f"{'Creato' if created else 'Aggiornato'} superuser: {user.username} ({user.email})")
-PYEOF
+print('Creato' if created else 'Aggiornato', f'superuser: {user.username} ({user.email})')
+"

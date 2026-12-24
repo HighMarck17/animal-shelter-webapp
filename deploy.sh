@@ -30,9 +30,7 @@ check_prerequisites() {
 
     local missing=()
     for var in SECRET_KEY DB_PASSWORD REDIS_PASSWORD DJANGO_SUPERUSER_PASSWORD ALLOWED_HOSTS CSRF_TRUSTED_ORIGINS; do
-        local val
-        val=$(grep -E "^${var}=" "${SCRIPT_DIR}/.env" | cut -d'=' -f2- | xargs 2>/dev/null || true)
-        [[ -z "$val" ]] && missing+=("$var")
+        grep -qE "^${var}=[[:space:]\"']*[^[:space:]\"']" "${SCRIPT_DIR}/.env" || missing+=("$var")
     done
     [[ ${#missing[@]} -gt 0 ]] && error "Missing or empty variables in .env: ${missing[*]}"
     success "Critical .env variables configured"
