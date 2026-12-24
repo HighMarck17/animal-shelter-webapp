@@ -105,22 +105,19 @@ even when the site works, and does not reload nginx.
 
 ### Changing the example values on an installed server
 
-PostgreSQL keeps the password it was created with, so change it there first:
+Edit everything except `DB_PASSWORD` in `.env`, then run this block as a whole.
+PostgreSQL keeps the password it was created with, so it has to change there too;
+if a step fails the following ones do not run:
 
 ```bash
-NEW=$(openssl rand -hex 32)
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' <<< "ALTER USER CURRENT_USER PASSWORD '$NEW';"
-sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$NEW/" .env
-```
-
-Edit the other values in `.env`, then:
-
-```bash
-docker compose up -d
+NEW=$(openssl rand -hex 32) &&
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"' <<< "ALTER USER CURRENT_USER PASSWORD '$NEW';" &&
+sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$NEW/" .env &&
+docker compose up -d &&
 docker compose exec nginx nginx -s reload
-./setup_admin.sh   # only for DJANGO_SUPERUSER_PASSWORD
 ```
 
+If you changed `DJANGO_SUPERUSER_PASSWORD`, also run `./setup_admin.sh`.
 A new `SECRET_KEY` only logs everybody out.
 
 ---
