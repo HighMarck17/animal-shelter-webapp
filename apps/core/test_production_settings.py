@@ -14,6 +14,7 @@ from django.test import SimpleTestCase, override_settings
 from django.utils.log import configure_logging
 
 from apps.contacts.forms import ContactForm
+from apps.core.log_filters import HourlyLimit
 
 ENV = {
     'SECRET_KEY': 'dummy', 'IS_LOCAL': 'True',
@@ -68,6 +69,17 @@ class ProductionErrorEmailTest(SimpleTestCase):
             response = self.client.get('/contacts/success/')
         self.assertEqual(response.status_code, 500)
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_repeated_errors_send_a_few_emails(self):
+        with patch('apps.contacts.views.ContactSuccessView.get', side_effect=RuntimeError):
+            for _ in range(20):
+                self.client.get('/contacts/success/')
+        self.assertEqual(len(mail.outbox), 5)
+
+    def test_emails_start_again_after_an_hour(self):
+        limit = HourlyLimit(limit=1)
+        with patch('apps.core.log_filters.time.monotonic', side_effect=[0, 3599, 3600]):
+            self.assertEqual([limit.filter(None) for _ in range(3)], [True, False, True])
 
     def test_unreachable_captcha_is_emailed(self):
         form = ContactForm({'g-recaptcha-response': 'token'})

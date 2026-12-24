@@ -113,6 +113,9 @@ LOGGING = {
             'style': '{',
         },
     },
+    'filters': {
+        'hourly_limit': {'()': 'apps.core.log_filters.HourlyLimit'},
+    },
     'handlers': {
         'console': {
             'level': 'WARNING',
@@ -130,6 +133,7 @@ LOGGING = {
         'mail_admins': {
             'level': 'ERROR',
             'class': 'django.utils.log.AdminEmailHandler',
+            'filters': ['hourly_limit'],
         },
     },
     'loggers': {
