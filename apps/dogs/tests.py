@@ -368,6 +368,37 @@ class DogDetailViewTest(TestCase):
                 self.assertEqual(self.published.view_count, 6)
 
 
+class DogApiFilterTest(TestCase):
+
+    URL = '/api/v1/dogs/'
+
+    def test_negative_numbers_refused(self):
+        """Only the size of positive numbers is limited by django-filter."""
+        for name in ('age_min', 'age_max', 'weight_min', 'weight_max'):
+            with self.subTest(name=name):
+                response = self.client.get(self.URL, {name: '-1e2000'})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(list(response.json()), [name])
+
+    def test_tiny_numbers_do_not_reach_the_database(self):
+        """PostgreSQL answered with an error, SQLite does not."""
+        for name in ('weight_min', 'weight_max'):
+            self.assertEqual(self.client.get(self.URL, {name: '1e-2000'}).status_code, 400)
+
+    def test_ranges(self):
+        for name, age, weight in (('Piccolo', 0, 4), ('Medio', 4, 20), ('Grande', 9, 40)):
+            DogFactory(name=name, age_years=age, weight=weight)
+        for query, names in (
+            ({'age_min': 0}, ['Grande', 'Medio', 'Piccolo']),
+            ({'age_min': 4, 'age_max': 4}, ['Medio']),
+            ({'weight_min': '19.5'}, ['Grande', 'Medio']),
+            ({'weight_max': 0}, []),
+        ):
+            with self.subTest(query=query):
+                dogs = self.client.get(self.URL, query).json()['results']
+                self.assertEqual(sorted(d['name'] for d in dogs), names)
+
+
 class DogCacheTest(TestCase):
     """Home page and similar dogs are cached: visits must not clear them, staff
     edits must."""
