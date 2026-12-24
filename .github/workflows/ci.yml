@@ -223,20 +223,35 @@ jobs:
           docker run -d --name web --network host \
             -e DJANGO_ENVIRONMENT=production -e DEBUG=False -e IS_LOCAL=True \
             -e SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(64))')" \
-            -e ALLOWED_HOSTS=127.0.0.1 -e SECURE_SSL_REDIRECT=False \
-            -e CSRF_TRUSTED_ORIGINS=https://127.0.0.1 -e CORS_ALLOWED_ORIGINS=https://127.0.0.1 \
+            -e ALLOWED_HOSTS=example.com \
+            -e CSRF_TRUSTED_ORIGINS=https://example.com -e CORS_ALLOWED_ORIGINS=https://example.com \
             -e DB_NAME=shelter -e DB_USER=shelter -e DB_PASSWORD=shelter \
             -e DB_HOST=127.0.0.1 -e DB_PORT=5432 -e REDIS_URL=redis://127.0.0.1:6379/1 \
             -e EMAIL_HOST=localhost -e EMAIL_PORT=587 -e EMAIL_HOST_USER=ci \
             -e EMAIL_HOST_PASSWORD=ci -e DEFAULT_FROM_EMAIL=noreply@example.com \
             shelter:production
+          # Wait with the probe of deploy.sh, run in this container
+          docker() { command docker exec web "${@:5}"; }
+          eval "$(sed -n '/^web_ready()/,/^}/p' deploy.sh)"
+          export DOMAIN=example.com
           for _ in $(seq 1 60); do
-            curl -fsS -o /dev/null http://127.0.0.1:8000/ && break
+            web_ready && break
             sleep 2
           done
+          web_ready
           for path in / /dogs/ /faq/ /contacts/ /api/v1/dogs/ /static/css/base.css; do
-            curl -fsS -o /dev/null -w "GET $path -> %{http_code}\n" "http://127.0.0.1:8000$path"
+            curl -fsS -o /dev/null -w "GET $path -> %{http_code}\n" \
+              -H "Host: $DOMAIN" -H "X-Forwarded-Proto: https" "http://127.0.0.1:8000$path"
           done
+
+      - name: deploy.sh schedules the renewal on an empty crontab
+        run: |
+          set -o pipefail
+          crontab() { [ "$1" = - ] && cat; }
+          step() { :; }; confirm() { :; }; success() { :; }
+          eval "$(sed -n '/^setup_cron()/,/^}/p' deploy.sh)"
+          SCRIPT_DIR=$PWD
+          setup_cron | grep '^0 3 .*certbot renew'
 
       # The redis service exactly as docker-compose.yml defines it (password + ACL)
       - name: Hardened Redis from docker-compose.yml

@@ -2,7 +2,7 @@
 
 ## VPS prerequisites
 
-- Ubuntu 22.04 / Debian 12 (recommended)
+- Ubuntu 24.04 / Debian 13 (recommended)
 - RAM: 1 GB minimum, 2 GB recommended
 - **Docker CE** + **Docker Compose plugin** installed
 - Ports **80** and **443** open in the firewall
@@ -34,7 +34,7 @@ Open `.env` and set **all** the real values:
 | Variable | Production value |
 |---|---|
 | `DJANGO_ENVIRONMENT` | `production` |
-| `SECRET_KEY` | random string (50+ chars) — `python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"` |
+| `SECRET_KEY` | random string (50+ chars) — `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
 | `DEBUG` | `False` |
 | `IS_LOCAL` | `False` |
 | `ALLOWED_HOSTS` | `yourdomain.com,www.yourdomain.com` |
@@ -42,6 +42,7 @@ Open `.env` and set **all** the real values:
 | `REDIS_URL` | `redis://redis:6379/1` |
 | `REDIS_PASSWORD` | random string — `openssl rand -hex 32` (required by the redis container) |
 | `CSRF_TRUSTED_ORIGINS` | `https://yourdomain.com,https://www.yourdomain.com` |
+| `CORS_ALLOWED_ORIGINS` | `https://yourdomain.com,https://www.yourdomain.com` |
 | `SECURE_SSL_REDIRECT` | `True` |
 | `CLOUDINARY_*` | Cloudinary account credentials |
 | `RECAPTCHA_*` | keys from Google reCAPTCHA v2 |
@@ -98,10 +99,10 @@ docker compose exec web python manage.py shell
 ./setup_admin.sh
 
 # Database backup
-docker compose exec db pg_dump -U $DB_USER $DB_NAME > backup_$(date +%Y%m%d).sql
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup_$(date +%Y%m%d).sql
 
 # Database restore
-docker compose exec -T db psql -U $DB_USER $DB_NAME < backup.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < backup.sql
 
 # Manual SSL renewal
 docker compose --profile certbot run --rm certbot renew

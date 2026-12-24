@@ -76,6 +76,16 @@ configure_domain() {
 }
 
 # ==============================================================
+# Request the homepage as nginx does: without an allowed Host and
+# X-Forwarded-Proto Django answers 400 or redirects to HTTPS
+web_ready() {
+    docker compose exec -T web python3 -c "
+import sys, urllib.request
+urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/', headers={
+    'Host': sys.argv[1], 'X-Forwarded-Proto': 'https'}), timeout=5)" "${DOMAIN:-localhost}" 2>/dev/null
+}
+
+# ==============================================================
 build_and_deploy() {
     step "Building production image"
     docker compose build web
@@ -85,13 +95,7 @@ build_and_deploy() {
 
     echo -n "Waiting for Gunicorn to start"
     local i=0
-    until docker compose exec -T web python3 -c "
-import urllib.request, sys
-try:
-    urllib.request.urlopen('http://127.0.0.1:8000/')
-    sys.exit(0)
-except:
-    sys.exit(1)" 2>/dev/null; do
+    until web_ready; do
         echo -n "."; sleep 5; i=$((i+1))
         if [[ $i -ge 12 ]]; then
             echo ""
@@ -163,7 +167,7 @@ setup_cron() {
     echo -e "Cron entry to add:\n  ${BOLD}${cron_cmd}${NC}\n"
 
     if confirm "Add it to the crontab automatically?"; then
-        ( crontab -l 2>/dev/null | grep -v "certbot renew"; echo "$cron_cmd" ) | crontab -
+        ( crontab -l 2>/dev/null | grep -v "certbot renew" || true; echo "$cron_cmd" ) | crontab -
         success "Cron added (every day at 03:00)"
     else
         warn "Add the cron command above manually."
@@ -222,13 +226,7 @@ update() {
 
     echo -n "Waiting for web to restart"
     local i=0
-    until docker compose exec -T web python3 -c "
-import urllib.request, sys
-try:
-    urllib.request.urlopen('http://127.0.0.1:8000/')
-    sys.exit(0)
-except:
-    sys.exit(1)" 2>/dev/null; do
+    until web_ready; do
         echo -n "."; sleep 5; i=$((i+1))
         if [[ $i -ge 12 ]]; then
             echo ""
