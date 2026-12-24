@@ -95,6 +95,11 @@ EMAIL_HOST_USER = env_config('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = env_config('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = env_config('DEFAULT_FROM_EMAIL')
 STAFF_EMAIL = env_config('STAFF_EMAIL', default=DEFAULT_FROM_EMAIL)
+# Sender of the error emails to ADMINS: SMTP relays refuse the default root@localhost
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Seconds for each address of the relay. Mail is sent inside the request, and
+# Gunicorn kills the worker after 30
+EMAIL_TIMEOUT = 10
 
 # Logging for production
 LOGGING = {
@@ -133,6 +138,12 @@ LOGGING = {
         },
         'django.security': {
             'handlers': ['console', 'file', 'mail_admins'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        # Bots send wrong Host headers all day: keep them in the logs, not in the inbox
+        'django.security.DisallowedHost': {
+            'handlers': ['console', 'file'],
             'level': 'WARNING',
             'propagate': False,
         },

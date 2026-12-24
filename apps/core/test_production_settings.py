@@ -1,0 +1,64 @@
+"""
+Tests for the email part of config/settings/production.py, which the test run
+does not load: it is imported here as a plain module with dummy values.
+"""
+import importlib
+import logging.config
+import os
+from unittest.mock import patch
+
+from django.conf import settings
+from django.core import mail
+from django.test import SimpleTestCase, override_settings
+from django.utils.log import configure_logging
+
+ENV = {
+    'SECRET_KEY': 'dummy', 'IS_LOCAL': 'True',
+    'DB_NAME': 'dummy', 'DB_USER': 'dummy', 'DB_PASSWORD': 'dummy',
+    'EMAIL_HOST': 'smtp.example.test', 'EMAIL_PORT': '587',
+    'EMAIL_HOST_USER': 'dummy', 'EMAIL_HOST_PASSWORD': 'dummy',
+    'DEFAULT_FROM_EMAIL': 'noreply@example.test',
+}
+with patch.dict(os.environ, ENV):
+    production = importlib.import_module('config.settings.production')
+
+
+class ProductionEmailTest(SimpleTestCase):
+
+    def test_smtp_gives_up_before_gunicorn_kills_the_worker(self):
+        timeout = getattr(production, 'EMAIL_TIMEOUT', None)
+        self.assertIsNotNone(timeout)
+        self.assertLess(timeout, 30)  # timeout in gunicorn_config.py
+
+    def test_error_emails_leave_from_the_verified_sender(self):
+        self.assertEqual(getattr(production, 'SERVER_EMAIL', None), 'noreply@example.test')
+
+
+@override_settings(DEBUG=False, ADMINS=[('Admin', 'admin@example.test')])
+class ProductionErrorEmailTest(SimpleTestCase):
+
+    def setUp(self):
+        config = {**production.LOGGING, 'handlers': {
+            **production.LOGGING['handlers'],
+            'console': {'class': 'logging.NullHandler'},
+            'file': {'class': 'logging.NullHandler'},
+        }}
+        logging.config.dictConfig(config)
+        self.addCleanup(configure_logging, settings.LOGGING_CONFIG, settings.LOGGING)
+        self.client.raise_request_exception = False
+
+    def test_wrong_host_is_not_emailed(self):
+        response = self.client.get('/', headers={'host': 'bot.example'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(mail.outbox, [])
+
+    def test_real_errors_are_still_emailed(self):
+        with patch('apps.contacts.views.ContactSuccessView.get', side_effect=RuntimeError):
+            response = self.client.get('/contacts/success/')
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_other_suspicious_requests_are_still_emailed(self):
+        response = self.client.post('/contacts/', {f'f{i}': 1 for i in range(1001)})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(mail.outbox), 1)
