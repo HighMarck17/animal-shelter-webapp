@@ -3,6 +3,7 @@ Security tests for the contacts app.
 Coverage: honeypot, spam filter, disposable emails, rate limiting,
 CSRF, XSS/injection, IP tracking, end-to-end form submit.
 """
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from django.core import mail
@@ -372,6 +373,14 @@ class ContactFormEndToEndTest(TestCase):
         self.client.post(reverse('contacts:contact'),
                          data=_valid_post({'name': 'Luigi Verdi'}))
         self.assertIn('Luigi Verdi', mail.outbox[0].subject)
+
+    @override_settings(RATELIMIT_ENABLE=False, TIME_ZONE='Europe/Rome')
+    @patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=True)
+    def test_notification_email_uses_local_time(self, _mock):
+        now = datetime(2026, 7, 1, 22, 30, tzinfo=timezone.utc)
+        with patch('django.utils.timezone.now', return_value=now):
+            self.client.post(reverse('contacts:contact'), data=_valid_post())
+        self.assertIn('02/07/2026 alle 00:30', mail.outbox[0].body)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

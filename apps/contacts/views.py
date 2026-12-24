@@ -5,6 +5,7 @@ from django.views.generic import FormView, TemplateView # pyright: ignore[report
 from django.contrib import messages # pyright: ignore[reportMissingModuleSource]
 from django.urls import reverse_lazy # pyright: ignore[reportMissingModuleSource]
 from django_ratelimit.decorators import ratelimit # pyright: ignore[reportMissingImports]
+from django.utils import timezone # pyright: ignore[reportMissingModuleSource]
 from django.utils.decorators import method_decorator # pyright: ignore[reportMissingModuleSource]
 from django.core.cache import cache # pyright: ignore[reportMissingModuleSource]
 from django.core.mail import send_mail # pyright: ignore[reportMissingModuleSource]
@@ -156,7 +157,7 @@ Telefono: {message.phone or 'Non fornito'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Oggetto: {message.get_subject_display()}
 Cane di interesse: {message.dog.name if message.dog else 'Nessuno specifico'}
-Data/Ora: {message.created_at.strftime('%d/%m/%Y alle %H:%M')}
+Data/Ora: {timezone.localtime(message.created_at).strftime('%d/%m/%Y alle %H:%M')}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 💬 MESSAGGIO
