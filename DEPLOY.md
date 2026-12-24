@@ -118,6 +118,7 @@ docker compose exec web python manage.py check --deploy
 
 # Recreate web only (after editing .env)
 docker compose up -d web
+docker compose exec nginx nginx -s reload   # web may have a new IP
 ```
 
 ---
@@ -132,7 +133,17 @@ The web container is not ready or crashed.
 ```bash
 docker compose logs --tail=50 web
 docker compose up -d web   # restart
+docker compose exec nginx nginx -s reload   # if web is fine: nginx may use its old IP
 ```
+
+**413 Request Entity Too Large (photo upload in the admin)**
+`first-deploy` sets the limit to 30 MB per form. It is still 6 MB on servers set up
+earlier, or if `default.conf` already had your domain:
+```bash
+sed -i 's/client_max_body_size 6M;/client_max_body_size 30M;/' nginx/conf.d/default.conf
+docker compose exec nginx nginx -s reload
+```
+If your fork has its own committed `default.conf`, change the value there instead.
 
 **Database connection refused**
 ```bash

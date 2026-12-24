@@ -66,7 +66,9 @@ configure_domain() {
 
     local nginx_conf="${SCRIPT_DIR}/nginx/conf.d/default.conf"
     if grep -q "tuodominio\.it" "$nginx_conf"; then
-        sed -i "s/tuodominio\.it/${DOMAIN}/g" "$nginx_conf"
+        # The upload limit is raised here too: changing the tracked file upstream
+        # would block `git pull` on every server where this sed already ran
+        sed -i "s/tuodominio\.it/${DOMAIN}/g; s/client_max_body_size 6M;/client_max_body_size 30M;/" "$nginx_conf"
         success "Domain updated in nginx/conf.d/default.conf"
     else
         success "Domain already configured in nginx/conf.d/default.conf"
@@ -233,6 +235,9 @@ update() {
         fi
     done
     echo ""
+    # A recreated web can get another IP: nginx resolves it only at start or reload
+    docker compose exec -T nginx nginx -s reload || warn "nginx not reloaded. Check: docker compose logs nginx"
+    sleep 1  # the old workers still answer for a moment
 
     if [[ -n "$DOMAIN" ]]; then
         smoke_test
