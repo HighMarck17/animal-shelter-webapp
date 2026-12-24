@@ -146,6 +146,12 @@ class SlugGenerationTest(TestCase):
         slugs = [d.slug for d in dogs]
         self.assertEqual(len(slugs), len(set(slugs)))
 
+    def test_slug_never_empty(self):
+        """A name with nothing to slugify must not break the pages linking the dog."""
+        slugs = [DogFactory(name='小白').slug for _ in range(2)]
+        self.assertEqual(slugs, ['dog', 'dog-1'])
+        self.assertEqual(self.client.get(reverse('dogs:list')).status_code, 200)
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 4. Model validators (age, size, status)
