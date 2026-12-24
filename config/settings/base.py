@@ -181,7 +181,8 @@ AXES_ENABLED = True
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 #AXES_LOCK_OUT_BY_COMBINATION_USER_AND_IP = True
-AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+# Not by username: anyone could keep a known admin username locked out
+AXES_LOCKOUT_PARAMETERS = ["ip_address"]
 AXES_RESET_ON_SUCCESS = True
 AXES_CACHE = 'default'
 AXES_CLIENT_IP_CALLABLE = 'apps.core.client_ip.get_client_ip'
