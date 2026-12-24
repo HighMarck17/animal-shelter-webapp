@@ -97,7 +97,8 @@ DEFAULT_FROM_EMAIL = env_config('DEFAULT_FROM_EMAIL')
 STAFF_EMAIL = env_config('STAFF_EMAIL', default=DEFAULT_FROM_EMAIL)
 # Sender of the error emails to ADMINS: SMTP relays refuse the default root@localhost
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
-# Mail is sent inside the request: give up before Gunicorn kills the worker (30s)
+# Seconds for each address of the relay. Mail is sent inside the request, and
+# Gunicorn kills the worker after 30
 EMAIL_TIMEOUT = 10
 
 # Logging for production
