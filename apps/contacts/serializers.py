@@ -15,6 +15,7 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         pk_field=serializers.IntegerField(),
         required=False,
         allow_null=True,
+        label='Cane di interesse',
         error_messages={'does_not_exist': "Il cane selezionato non è disponibile per l'adozione."},
     )
     dog_name = serializers.CharField(source='dog.name', read_only=True, allow_null=True)

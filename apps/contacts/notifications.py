@@ -58,7 +58,7 @@ Questo messaggio è stato generato automaticamente dal sito {settings.SHELTER_NA
         """
         
         send_mail(
-            subject=subject,
+            subject=' '.join(subject.split()),  # a line break in the name would stop the email
             message=email_body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[recipient_email],

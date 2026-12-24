@@ -8,6 +8,7 @@ from http.client import IncompleteRead
 from unittest.mock import patch
 from urllib.error import URLError
 
+from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
@@ -653,6 +654,17 @@ class ContactApiTest(TestCase):
                 response = self.client.post(self.URL, body % value, 'application/json')
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(list(response.json()), ['dog'])
+
+    def test_only_adoptable_dogs_accepted(self):
+        for status in ('adopted', 'reserved', 'medical'):
+            with self.subTest(status=status):
+                cache.clear()
+                self.assertEqual(self._post({'dog': DogFactory(status=status).pk}).status_code, 400)
+
+    def test_line_break_in_the_name_does_not_stop_the_email(self):
+        self.assertEqual(self._post({'name': 'Mario\nBcc: x@example.com'}).status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].recipients(), [settings.STAFF_EMAIL])
 
     def test_dog_is_optional(self):
         self.assertEqual(self.client.post(self.URL, {
