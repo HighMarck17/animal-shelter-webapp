@@ -13,21 +13,25 @@ class DogListView(ListView):
     template_name = 'dogs/dog_list.html'
     context_object_name = 'dogs'
     paginate_by = 12
-    
+
+    def _param(self, name):
+        """GET parameter without NUL characters, which PostgreSQL refuses."""
+        return self.request.GET.get(name, '').replace('\x00', '')
+
     def get_queryset(self):
         # Optimized query with select_related
         queryset = Dog.objects.published().with_breed().order_by('-created_at')
 
         # Filters
-        status = self.request.GET.get('status')
+        status = self._param('status')
         if status:
             queryset = queryset.filter(status=status)
         
-        size = self.request.GET.get('size')
+        size = self._param('size')
         if size:
             queryset = queryset.filter(size=size)
         
-        gender = self.request.GET.get('gender')
+        gender = self._param('gender')
         if gender:
             queryset = queryset.filter(gender=gender)
         
@@ -38,7 +42,7 @@ class DogListView(ListView):
         if self.request.GET.get('good_with_cats'):
             queryset = queryset.filter(good_with_cats=True)
         
-        search = self.request.GET.get('search')
+        search = self._param('search')
         if search:
             queryset = queryset.filter(
                 Q(name__icontains=search) |

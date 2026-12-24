@@ -56,9 +56,9 @@ class FAQViewSet(viewsets.ReadOnlyModelViewSet):
     ordering = ['order', '-created_at']
     
     def get_queryset(self):
-        """Filter by category if specified."""
+        """Filter by category if specified (PostgreSQL refuses NUL characters)."""
         queryset = super().get_queryset()
-        category_slug = self.request.query_params.get('category', None)
+        category_slug = self.request.query_params.get('category', '').replace('\x00', '')
         if category_slug:
             queryset = queryset.filter(category__slug=category_slug)
         return queryset
