@@ -167,7 +167,7 @@ setup_cron() {
     echo -e "Cron entry to add:\n  ${BOLD}${cron_cmd}${NC}\n"
 
     if confirm "Add it to the crontab automatically?"; then
-        ( crontab -l 2>/dev/null | grep -v "certbot renew"; echo "$cron_cmd" ) | crontab -
+        ( crontab -l 2>/dev/null | grep -v "certbot renew" || true; echo "$cron_cmd" ) | crontab -
         success "Cron added (every day at 03:00)"
     else
         warn "Add the cron command above manually."

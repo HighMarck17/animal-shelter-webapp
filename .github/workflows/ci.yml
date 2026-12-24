@@ -244,6 +244,15 @@ jobs:
               -H "Host: $DOMAIN" -H "X-Forwarded-Proto: https" "http://127.0.0.1:8000$path"
           done
 
+      - name: deploy.sh schedules the renewal on an empty crontab
+        run: |
+          set -o pipefail
+          crontab() { [ "$1" = - ] && cat; }
+          step() { :; }; confirm() { :; }; success() { :; }
+          eval "$(sed -n '/^setup_cron()/,/^}/p' deploy.sh)"
+          SCRIPT_DIR=$PWD
+          setup_cron | grep '^0 3 .*certbot renew'
+
       # The redis service exactly as docker-compose.yml defines it (password + ACL)
       - name: Hardened Redis from docker-compose.yml
         run: |

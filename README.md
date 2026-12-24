@@ -275,7 +275,7 @@ CSRF_COOKIE_SECURE=True
 | Email | SMTP/console | In-memory | Brevo SMTP |
 | Media | Filesystem | Filesystem | Cloudinary |
 | Debug | True | True | False |
-| reCAPTCHA | Test keys | Test keys | Production |
+| reCAPTCHA | Keys from `.env` | Test keys | Production |
 
 ---
 
@@ -354,7 +354,7 @@ weekly (to catch advisories published against unchanged pins) and on demand:
 - **reCAPTCHA v2** with server-side verification
 - **Honeypot** on the contact form
 - **Content validation**: spam words, disposable email-domain blocking, links
-- **Security headers**: X-Frame-Options DENY, X-Content-Type-Options, X-XSS-Protection
+- **Security headers**: X-Frame-Options DENY, X-Content-Type-Options
 - **HSTS** (31536000s in production)
 - **django-axes**: tracks failed login attempts
 - **Client IP**: rate limiting and lockouts use the real client address, read from
@@ -389,6 +389,7 @@ DB_HOST=db
 REDIS_URL=redis://redis:6379/1
 REDIS_PASSWORD=<password>
 CSRF_TRUSTED_ORIGINS=https://your-domain.com
+CORS_ALLOWED_ORIGINS=https://your-domain.com
 SECURE_SSL_REDIRECT=True
 SESSION_COOKIE_SECURE=True
 CSRF_COOKIE_SECURE=True
