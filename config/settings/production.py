@@ -24,6 +24,8 @@ DATABASES = {
         'HOST': env_config('DB_HOST', default='localhost'),
         'PORT': env_config('DB_PORT', default='5432'),
         'CONN_MAX_AGE': 600,
+        # Without it the first requests after a PostgreSQL restart answer 500
+        'CONN_HEALTH_CHECKS': True,
         'OPTIONS': {
             'connect_timeout': 10,
         }
@@ -136,20 +138,16 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': True,
         },
+        # Refused requests (wrong Host, too many fields...): bots send them all day
+        # and nothing limits them, so keep them in the logs, not in the inbox
         'django.security': {
-            'handlers': ['console', 'file', 'mail_admins'],
+            'handlers': ['console', 'file'],
             'level': 'WARNING',
             'propagate': False,
         },
         # The captcha check cannot reach Google: nobody can use the contact form
         'apps.contacts.forms': {
             'handlers': ['console', 'file', 'mail_admins'],
-            'level': 'WARNING',
-            'propagate': False,
-        },
-        # Bots send wrong Host headers all day: keep them in the logs, not in the inbox
-        'django.security.DisallowedHost': {
-            'handlers': ['console', 'file'],
             'level': 'WARNING',
             'propagate': False,
         },

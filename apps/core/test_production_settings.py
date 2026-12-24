@@ -37,6 +37,14 @@ class ProductionEmailTest(SimpleTestCase):
         self.assertEqual(getattr(production, 'SERVER_EMAIL', None), 'noreply@example.test')
 
 
+class ProductionDatabaseTest(SimpleTestCase):
+
+    def test_reused_connections_are_checked(self):
+        database = production.DATABASES['default']
+        self.assertTrue(database['CONN_MAX_AGE'])
+        self.assertTrue(database.get('CONN_HEALTH_CHECKS'))
+
+
 @override_settings(DEBUG=False, ADMINS=[('Admin', 'admin@example.test')])
 class ProductionErrorEmailTest(SimpleTestCase):
 
@@ -68,7 +76,8 @@ class ProductionErrorEmailTest(SimpleTestCase):
                 form.fields['captcha'].clean('token')
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_other_suspicious_requests_are_still_emailed(self):
+    def test_refused_requests_are_not_emailed(self):
+        """Anyone can send them without a limit."""
         response = self.client.post('/contacts/', {f'f{i}': 1 for i in range(1001)})
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox, [])
