@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
     el.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
-      this.click();
+      if (!e.repeat) this.click();
     });
   });
 
