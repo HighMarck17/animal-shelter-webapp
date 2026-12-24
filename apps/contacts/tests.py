@@ -544,6 +544,12 @@ class ContactApiTest(TestCase):
             self.client.get(self.URL)
         self.assertEqual(self._post().status_code, 201)
 
+    def test_messages_cannot_be_read(self):
+        message_id = self._post().json()['data']['id']
+        self.assertEqual(self.client.get(self.URL).status_code, 405)
+        self.assertEqual(self.client.get(f'{self.URL}{message_id}/').status_code, 404)
+        self.assertEqual(self.client.get(f'{self.URL}unread/').status_code, 404)
+
     def test_unpublished_dog_rejected(self):
         dog = DogFactory(is_published=False)
         response = self._post({'dog': dog.pk})
