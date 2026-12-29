@@ -4,7 +4,7 @@
 -r test.in
 
 # Development tools
-django-debug-toolbar==8.0.0
+django-debug-toolbar==9.0.0
 ipython==9.19.1
 
 # Code quality
