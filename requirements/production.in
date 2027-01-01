@@ -2,5 +2,5 @@
 -r base.in
 
 gunicorn==27.0.1
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
 redis==8.2.1

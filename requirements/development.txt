@@ -60,9 +60,9 @@ click==8.5.0 \
     --hash=sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360 \
     --hash=sha256:ba0d2089de75ea0310e2dde03160e6ca10009947fb95a182f9b54021bb272e34
     # via black
-cloudinary==1.48.0 \
-    --hash=sha256:83da14e26d8a2fcf395618c9a4c1c2e7a7808b3321e70d5f06284bc74e91283a \
-    --hash=sha256:9277a56585f5c86ac3f1d356137f597cd0d30ebcc8090275081781d00ea47ad9
+cloudinary==1.49.0 \
+    --hash=sha256:7136a4b3586fcb9bf2565b307eb86b29f66ef6111c7a7b8c9450bbfafce15974 \
+    --hash=sha256:8474cd038db971baa70ca45e7414f4c3b72037101833572d599c1cb8e821a63d
     # via -r base.in
 coverage==7.16.2 \
     --hash=sha256:00d3eb96e9988c45f50cccd1f1496571ac5c1f91386ac02c4d55516eeda19a24 \
@@ -201,17 +201,17 @@ django==5.2.20 \
     #   django-widget-tweaks
     #   djangorestframework
     #   drf-spectacular
-django-axes==9.0.0 \
-    --hash=sha256:863aef4563673c1e77bb3d21be1ba1d2612b0cf9d5365c27c9af9ae1c614c3c0 \
-    --hash=sha256:fb7b0322a09d8f090d5a980690cb5468dc1903d3d950f1968c4e067348d58059
+django-axes==9.1.1 \
+    --hash=sha256:84085f5eec31e5950ccf936e2544bfeada1b1830f991b0cfc9d98bdfaffdd835 \
+    --hash=sha256:bda42845fddfa55aa58f0b5bba0b9d3aecb229e17fc4bd45e6b8ff5030f2043a
     # via -r base.in
 django-cors-headers==4.9.0 \
     --hash=sha256:15c7f20727f90044dcee2216a9fd7303741a864865f0c3657e28b7056f61b449 \
     --hash=sha256:fe5d7cb59fdc2c8c646ce84b727ac2bca8912a247e6e68e1fb507372178e59e8
     # via -r base.in
-django-debug-toolbar==8.0.0 \
-    --hash=sha256:329dfd6e1c26d9b4501a5cc69294c8bb734206ccb1bd36e96afc4d14128b630a \
-    --hash=sha256:cae32d3e441e608f39f3f1ca6b3f028c38d5d04d74c98d8ab96d46022dee3163
+django-debug-toolbar==9.0.0 \
+    --hash=sha256:d9a4cef937196542421425470d5b2c27227c0639f3820ce8e8823ce6884a3a40 \
+    --hash=sha256:dd4c46764442f2f0f6df4cc82bd115c49f7c7b5fedbd3173d5cb65f5af34b0b7
     # via -r development.in
 django-extensions==4.1 \
     --hash=sha256:0699a7af28f2523bf8db309a80278519362cd4b6e1fd0a8cd4bf063e1e023336 \
@@ -229,9 +229,9 @@ django-recaptcha==4.1.0 \
     --hash=sha256:463aa65967e973de466b28ce8e8b6abb2faffb1ce0c7faa1bf0e5b041e0497cb \
     --hash=sha256:73097b958733f65b729d4e4630c51fc2bf147aca6f026017d18898dfc25cb4c5
     # via -r base.in
-django-widget-tweaks==1.6.0 \
-    --hash=sha256:499d0f48958b14f0bfbd862467c71681e4dfc815de97069a5b6e8002fabca074 \
-    --hash=sha256:4c53824ae0b44f89c0a0011eada8d656647384c0dd34ba96663e47b4bd6dadbd
+django-widget-tweaks==1.7.0 \
+    --hash=sha256:0042d53f3a281e948595f87cb465fa173d0281066c781ccef67fdb8e94cdce90 \
+    --hash=sha256:e218a91ea6ee287fe441d8ef601db1f847ab6bb4b3b655a4425d661325724dea
     # via -r base.in
 djangorestframework==3.18.3 \
     --hash=sha256:446a9b352e7eff630421ab3f2328bd2401b109a9470afa4a31189994911ed030 \

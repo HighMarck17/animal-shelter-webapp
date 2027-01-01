@@ -15,12 +15,12 @@ django-ratelimit==4.1.0
 django-recaptcha==4.1.0
 
 # Forms & Widgets
-django-widget-tweaks==1.6.0
+django-widget-tweaks==1.7.0
 
 # Monitoring
-django-axes==9.0.0
+django-axes==9.1.1
 
 # Media storage - Cloudinary (apps/core/storage.py)
-cloudinary==1.48.0
+cloudinary==1.49.0
 certifi==2026.11.20
 urllib3==2.8.1
