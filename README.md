@@ -112,7 +112,7 @@ $EDITOR config/shelter_config.py   # then fill in your shelter's data
 | PostgreSQL | 16.16-alpine | Database (prod) |
 | SQLite | — | Database (dev/test) |
 | Redis | 7.4.12-alpine | Cache and rate limiting (prod) |
-| Gunicorn | 26.2.0 | WSGI server |
+| Gunicorn | 27.0.1 | WSGI server |
 | nginx | 1.30.9-alpine | Reverse proxy, TLS, static files (prod) |
 | WhiteNoise | 6.12.0 | Static files |
 | Pillow | 13.0.0 | Image processing / upload validation |
