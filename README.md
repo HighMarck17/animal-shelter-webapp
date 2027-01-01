@@ -116,10 +116,10 @@ $EDITOR config/shelter_config.py   # then fill in your shelter's data
 | nginx | 1.30.9-alpine | Reverse proxy, TLS, static files (prod) |
 | WhiteNoise | 6.12.0 | Static files |
 | Pillow | 13.0.0 | Image processing / upload validation |
-| Cloudinary | 1.48.0 | Media storage (prod) |
+| Cloudinary | 1.49.0 | Media storage (prod) |
 | django-ratelimit | 4.1.0 | Rate limiting |
 | django-recaptcha | 4.1.0 | reCAPTCHA v2 |
-| django-axes | 9.0.0 | Login brute-force protection |
+| django-axes | 9.1.1 | Login brute-force protection |
 | python-decouple | 3.8 | Environment variables |
 
 ---
